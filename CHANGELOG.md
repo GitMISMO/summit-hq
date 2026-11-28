@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-11-28
+
+- No more MyMISMO page (CN-097, approved by Jonna Nov 28, 2026): the MyMISMO menu item, its red report count and the Open Reports tile are gone (attendee reports are on MISMO Media's MyMISMO page, CN-061). The Summit Wi-Fi (network, password, sponsor, note, per summit) is now its own Summit Wi-Fi section on the Resume (not printed), saved and published exactly as before. Each Summit's Registration Link is now on Registration (Next Summit Registration Link card), and the next summit still goes out as `upcoming`. Announce Next Summit, Announce At and Take Back are gone (they move to MISMO Media, CN-098); any announcement already stored is carried as it is until MyMISMO reads it from MISMO Media (CN-099). Nothing stored was deleted.
+
 ## 2026-11-27
 
 - Champions Lounge on the website agenda (CN-069): with Show on the Website Agenda on, the week now also carries the Champions Lounge as `lounges` (title, the room it's in on the Schedule, the days it's held, a short description, no times), so MyMISMO can show it at the top of each day it's open instead of keeping its own copy. Moving it on the Schedule changes the room on its own; taking the week off takes it off. Help section 13 and the Schedule's Help say so.

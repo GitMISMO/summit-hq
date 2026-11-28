@@ -2221,14 +2221,14 @@ button.ovl-chip.on{background:var(--accent);border-color:var(--accent);color:#ff
    These restate the full sizes with a `:root` prefix so neither the Schedule's own
    `body.compact` class (set below 860px) nor source order can take them back. */
 :root #app-grid .mast h1,:root #app-ros .mast h1,:root #app-specs .mast h1,:root #app-resume .rz-title,
-:root :is(#app-gs,#app-wk,#app-mm) .mast h1,:root :is(#app-reg,#app-desk) .mast h1{
+:root :is(#app-gs,#app-wk) .mast h1,:root :is(#app-reg,#app-desk) .mast h1{
   font-size:clamp(22px,3.4vw,34px);font-weight:900;letter-spacing:-.02em;line-height:1.05}
 :root #app-grid .mast .eyebrow,:root #app-ros .mast .eyebrow,
 :root #app-specs .mast .eyebrow,:root #app-resume .rz-eyebrow,
-:root :is(#app-gs,#app-wk,#app-mm) .mast .eyebrow,:root :is(#app-reg,#app-desk) .mast .eyebrow{display:block;font-size:11px;letter-spacing:.11em}
+:root :is(#app-gs,#app-wk) .mast .eyebrow,:root :is(#app-reg,#app-desk) .mast .eyebrow{display:block;font-size:11px;letter-spacing:.11em}
 :root #app-grid .mast .sub,:root #app-ros .mast .sub,
 :root #app-specs .mast .sub,:root #app-resume .rz-sub,
-:root :is(#app-gs,#app-wk,#app-mm) .mast .sub,:root :is(#app-reg,#app-desk) .mast .sub{display:block;font-size:13px;margin-top:4px}
+:root :is(#app-gs,#app-wk) .mast .sub,:root :is(#app-reg,#app-desk) .mast .sub{display:block;font-size:13px;margin-top:4px}
 :root #app-grid .mast,:root #app-ros .mast,:root #app-specs .mast,:root #app-resume .rz-mast{
   gap:16px 28px;padding-bottom:14px;margin-bottom:16px}
 
@@ -2252,12 +2252,12 @@ button.ovl-chip.on{background:var(--accent);border-color:var(--accent);color:#ff
 :root #app-grid .mast,:root #app-ros .mast,:root #app-specs .mast,:root #app-resume .rz-mast{align-items:flex-start}
 :root #app-grid .meters,:root #app-ros .meters,:root #app-specs .meters,:root #app-resume .rz-status{align-items:flex-start}
 /* Jonna, 2026-10-28: General Sessions and Registration carry the same header as the rest */
-:root :is(#app-gs,#app-wk,#app-mm) .mast,:root :is(#app-reg,#app-desk) .mast{align-items:flex-start;gap:16px 28px;padding-bottom:14px;margin-bottom:16px}
+:root :is(#app-gs,#app-wk) .mast,:root :is(#app-reg,#app-desk) .mast{align-items:flex-start;gap:16px 28px;padding-bottom:14px;margin-bottom:16px}
 @media(max-height:940px){
-  :root :is(#app-gs,#app-wk,#app-mm) .wrap,:root :is(#app-reg,#app-desk) .wrap{padding-block:12px 30px}
-  :root :is(#app-gs,#app-wk,#app-mm) .mast,:root :is(#app-reg,#app-desk) .mast{padding-bottom:10px;margin-bottom:10px}
+  :root :is(#app-gs,#app-wk) .wrap,:root :is(#app-reg,#app-desk) .wrap{padding-block:12px 30px}
+  :root :is(#app-gs,#app-wk) .mast,:root :is(#app-reg,#app-desk) .mast{padding-bottom:10px;margin-bottom:10px}
 }
-@media(max-height:780px){ :root :is(#app-gs,#app-wk,#app-mm) .mast,:root :is(#app-reg,#app-desk) .mast{padding-bottom:8px;margin-bottom:8px} }
+@media(max-height:780px){ :root :is(#app-gs,#app-wk) .mast,:root :is(#app-reg,#app-desk) .mast{padding-bottom:8px;margin-bottom:8px} }
 :root :is(#app-gs,#app-wk) .gs-acts,:root :is(#app-reg,#app-desk) .rg-acts{align-self:flex-start}
 
 /* EVERY FIGURE TILE IS THE SAME HEIGHT, ON EVERY TAB (Jonna, 2026-09-19: all the
@@ -4352,10 +4352,8 @@ c57 -33 76 -84 76 -200 0 -116 -19 -167 -76 -200 -32 -19 -52 -20 -294 -20
     <button type="button" data-hq="desk" title="Registration Desk" hidden>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l2 2 3-3M7 15l2 2 3-3M14 10h4M14 16h4"/></svg>
       <span>Registration Desk</span></button>
-    <!-- CN-037 (Nov 25, 2026); alerts and slides moved to MISMO Media Nov 27, 2026 (CN-065) -->
-    <button type="button" data-hq="mm" title="MyMISMO">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4M9 7h6M9 11h6"/></svg>
-      <span>MyMISMO</span><b class="mm-rep-n" id="mm-rep-n" hidden title="Open attendee reports"></b></button>
+    <!-- CN-097 (Nov 28, 2026): the MyMISMO page is gone. The Summit Wi-Fi is a section of the Resume,
+         the Next Summit's Registration Link is on Registration, attendee reports are on MISMO Media -->
     <div class="rail-grp">The Hotel</div>
     <button type="button" data-hq="specs" title="Hotel Specs">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V7l9-4 9 4v14"/><path d="M8 21v-5h8v5M8 10h.01M12 10h.01M16 10h.01M8 13h.01M12 13h.01M16 13h.01"/></svg>
@@ -7105,7 +7103,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 :is(#app-reg,#app-desk) .ws-body{display:grid;gap:28px}
 :is(#app-reg,#app-desk) .mast{margin-bottom:22px}
 :is(#app-reg,#app-desk) .rg-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-:is(#app-reg,#app-desk) #rg-spon,:is(#app-reg,#app-desk) #rg-champ{scroll-margin-top:calc(var(--hq-h) + 20px)}
+:is(#app-reg,#app-desk) #rg-spon,:is(#app-reg,#app-desk) #rg-champ,#rg-next{scroll-margin-top:calc(var(--hq-h) + 20px)}
 /* the heading under the masthead */
 :is(#app-reg,#app-desk) .ws-head h2{margin:0;font-size:24px;font-weight:600;letter-spacing:-.012em;color:var(--ink);line-height:1.25}
 :is(#app-reg,#app-desk) .ws-head .ws-sub{margin:6px 0 0;color:var(--ink-3);font-size:14px;line-height:1.5}
@@ -7263,21 +7261,6 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
     <div class="gs-acts" id="gs-acts"></div>
   </header>
   <div id="gs-root"></div>
-</div>
-</div>
-
-<!-- CN-037 (MyMISMO, approved by Jonna Nov 25, 2026). Alerts and slides moved to MISMO Media Nov 27, 2026 (CN-065):
-     this page keeps the Summit Wi-Fi, the Next Summit and attendee reports -->
-<div id="app-mm" hidden>
-<div class="wrap">
-  <header class="mast">
-    <div>
-      <div class="eyebrow">MyMISMO</div>
-      <h1 id="mm-title">MyMISMO</h1>
-      <div class="sub" id="mm-sub">What attendees get in the MyMISMO app from Summit HQ: the Summit Wi-Fi and the Next Summit, and the reports attendees send about someone. Alerts to phones and presentation slides are in MISMO Media now.</div>
-    </div>
-  </header>
-  <div id="mm-root"></div>
 </div>
 </div>
 
@@ -7603,7 +7586,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
     <div class="hp-in">
       <ul>
         <li><b>Search</b> finds a session, a task or a person wherever it lives and takes you to it.</li>
-        <li><b>The pages</b>, in three groups: <b>The Plan</b> (Run of Show, Schedule, General Sessions, Workshop), <b>The People</b> (People, Registration, MyMISMO) and <b>The Hotel</b> (Hotel Specs, Resume, The Trunk). Each has its own section below.</li>
+        <li><b>The pages</b>, in three groups: <b>The Plan</b> (Run of Show, Schedule, General Sessions, Workshop), <b>The People</b> (People, Registration) and <b>The Hotel</b> (Hotel Specs, Resume, The Trunk). Each has its own section below.</li>
         <li><b>Summit</b> picks which Summit every tab is showing. The 2027 Summits are Winter (InterContinental New Orleans), Spring (Salt Lake Marriott Downtown at City Creek) and Fall (The Bethesdan, Bethesda).</li>
         <li><b>The browser&rsquo;s Back button</b> takes you to the last page you were on in the left menu, Help included. If a panel or drawer is open, Back closes it first, one at a time, the way Escape does. Forward goes the other way. Back never undoes a change; that&rsquo;s what Undo is for.</li>
         <li><b>Undo</b> steps back the last change, on any tab, including General Sessions, the Workshop and Champion Codes. It takes you to where the change was. Ctrl+Z (Cmd+Z on a Mac) does the same once you have clicked out of the box you were typing in. It is greyed out when there is nothing to take back.</li>
@@ -7630,7 +7613,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       </ul>
       <h4>Finding Your Way</h4>
       <ul>
-        <li>The menu on the left reads in three groups: <b>The Plan</b> (Run of Show, Schedule, General Sessions, Workshop), <b>The People</b> (People, Registration, MyMISMO) and <b>The Hotel</b> (Hotel Specs, Resume, The Trunk). People, Hotel Specs and The Trunk are pages of their own.</li>
+        <li>The menu on the left reads in three groups: <b>The Plan</b> (Run of Show, Schedule, General Sessions, Workshop), <b>The People</b> (People, Registration) and <b>The Hotel</b> (Hotel Specs, Resume, The Trunk). People, Hotel Specs and The Trunk are pages of their own.</li>
         <li><b>People</b> opens on the Confirmed Speakers face by face, each ringed by how far along they are, with the next step under their name and the five steps as bars underneath. Click a face to open that speaker.</li>
         <li><b>General Sessions</b> shows <b>The Lineup</b> under The Day: every session as a card with its time, who is on (their headshots) and its sponsor. Click a card to go to it.</li>
         <li>On the <b>Schedule</b>, hover anywhere on the week and its room and its time light up; type in <b>Find on the Grid</b> and everything else dims. The week always fits the window, so the grid itself never scrolls up and down. <b>Enlarge</b> opens the week full screen with taller rows; drag and click work the same, and <b>Close</b> or Esc puts it back.</li>
@@ -7751,6 +7734,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li><b>Versions &amp; Changes</b> lists every version issued and what is waiting to go into the next one.</li>
         <li><b>The page at the top</b> shows how ready the resume is, every section as a tile (green complete, amber still TBD, blue changed since the last version) and each day&rsquo;s functions. <b>Fill Next</b> takes you to the next detail still TBD.</li>
         <li><b>Every Section, in the Order It Prints</b>: each section is a card with its status. Open one to fill it in. Schedule changes not yet on the resume show as an amber banner above them.</li>
+        <li><b>Summit Wi-Fi</b> is its own card after Overview: the attendee Wi-Fi (network, password, sponsor and a short note) that MyMISMO shows attendees. It is public and does not print on the resume; see How the Systems Connect.</li>
         <li><b>A function</b>, opened under Functions, Day by Day, shows <b>As It Prints</b> beside its fields and redraws as you type. The suggestions under a part are lines the other functions use; press one to add it. A part you have typed over is marked Edited, with a link to go back to the Schedule&rsquo;s wording.</li>
       </ul>
     </div>
@@ -7787,7 +7771,8 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li><b>Registrant Lists</b> shows this year&rsquo;s or last year&rsquo;s registrants for the Summit picked. Search, pick In-Person or Virtual and a category, and click a heading to sort. <b>Download Excel</b> saves the list exactly as it shows (those choices and that order) as an Excel file: name, title, company, category, email, format, the date they registered and revenue, with the header row frozen and filters on.</li>
         <li><b>Weekly List to Sponsors.</b> The card under the registrant lists shows when the Friday list to sponsors goes (12:00 PM Eastern, from week 7 through the Friday before the Summit), the email&rsquo;s wording and a preview. Kelly (or anyone who edits Summit HQ) can change the subject and message and press <b>Save</b>; the next Friday&rsquo;s email uses it. Fill-ins: {summit}, {opens}, {count} and {asof}. <b>Send a Test to Me</b> sends it to you only, marked [Test]. Kelly&rsquo;s signature and the line about email addresses are always added.</li>
         <li><b>Sent</b> lists every Friday that went: when, how many sponsors and registrants, and the subject. Click one to see who got it (company, contact and email), the email exactly as it went, and the list that was attached. This is the record instead of copying Jonna and Kelly.</li>
-        <li><b>Weekly List to Sponsors</b> and <b>Champion Codes</b> at the top of the page take you straight to those two cards.</li>
+        <li><b>Weekly List to Sponsors</b>, <b>Champion Codes</b> and <b>Next Summit</b> at the top of the page take you straight to those cards.</li>
+        <li><b>Next Summit Registration Link</b> (at the foot of the page) holds the Summit&rsquo;s registration web address for MyMISMO&rsquo;s Next Summit card; see How the Systems Connect. Announcing the next Summit is on MISMO Media&rsquo;s MyMISMO page.</li>
         <li><b>Champion Codes</b> (under Weekly List to Sponsors) is every MISMO Champion&rsquo;s complimentary registration code for the summit picked: Associate 2, Executive 3, Chair 6 a summit. The list comes from Member 360 on its own, with each Champion&rsquo;s Aptify ID and Primary and Alternate contacts, plus their Marketing contact when they have one, so a new Champion is never missed.</li>
         <li><b>The cycle.</b> Registration for the next summit opens on the Tuesday of a summit; the Monday after, the next summit&rsquo;s list opens here with each returning Champion&rsquo;s code from before, and Bernie gets one email with the list. A new Champion in Member 360, or a level change, sends Bernie a note right away.</li>
         <li><b>Bernie</b> sets up each code in Aptify, enters or confirms it on its row and presses <b>Confirm &amp; Send</b> (or <b>Send All Ready</b>). <b>For Bernie</b> lists every Champion still waiting on him; one stays there until its email is sent (or marked Already Sent). That sends the Champion their code email, as Kelly, in her wording. <b>Already Sent</b> records one sent by hand.</li>
@@ -7873,12 +7858,12 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li><b>Summit HQ &rarr; the event app.</b> The speakers and sessions files from People are uploaded to the event app by Vanessa.</li>
         <li><b>Summit HQ &rarr; MyMISMO.</b> MISMO&rsquo;s own app (resources.mismo.org/mymismo/) lets attendees sign in with their registration email. Who may sign in comes from Summit HQ&rsquo;s attendee list, kept up to date in GitHub whenever the registration report, People or the MISMO Team card changes, and every day: for each upcoming Summit, everyone registered in Aptify (in person and virtual, never a cancelled registration), the speakers on People, and the MISMO Team card (except anyone marked not going). It lists each person&rsquo;s email, name, company and title, and for everyone registered their Aptify registration number (the barcode on their name tag, which MyMISMO scans for sponsors&rsquo; leads and staff conversations; in person first, then virtual). The registration report arrives once a day at about 6:00 AM Eastern, so during Summit week an onsite registration is on the list (and its name tag scans) from the next morning&rsquo;s report. It stays private (only the save relay reads it), and nothing is emailed from it.</li>
         <li><b>Summit HQ &rarr; MyMISMO: Session Check-In.</b> MISMO staff check people in at session doors by scanning name tags in MyMISMO, in place of TrackPod&rsquo;s exports. The sessions they check people in to are exactly the ones on the <b>TrackPod Scanner Sheet</b> (People &rarr; Downloads): the workgroup meetings, Newcomer Orientation, the Workshop and the Joint Committee, with the same names, rooms, times, codes (like AICOP2027) and descriptions, so Meeting Trackers can match check-ins the way it matches TrackPod. Summit HQ writes that list to a private file whenever the Schedule changes (and when Summit HQ opens), for the Summit on the Schedule, and keeps only Summits whose week has not ended. Each session also carries its facilitator&rsquo;s name as the Schedule shows it (like Kellie, or Kelly R. for a walk-on; none for TBD or Staff), so facilitators can check people in to their own workgroups in MyMISMO and see their own sessions first. Only MyMISMO&rsquo;s staff sign-in reads it; nothing is emailed. To change what is scanned, or who facilitates, change the Schedule.</li>
-        <li><b>MyMISMO alerts and slides are in MISMO Media.</b> Since November 27, 2026, alerts to attendees&rsquo; phones (Send an Alert, Send to Phones, Alerts Sent) and each session&rsquo;s presentation slides (Add Slides) are done on MISMO Media&rsquo;s MyMISMO page, which also keeps the slides list MyMISMO reads. The <b>MyMISMO</b> page here (for the Summit picked in the menu) keeps three parts: attendee reports at the top, then the Summit Wi-Fi and the Next Summit. Anything sent or added here before the move is kept in Summit HQ&rsquo;s data and in the Backup file; it is no longer shown or changed here.</li>
-        <li><b>Summit HQ &rarr; MyMISMO: the Summit Wi-Fi.</b> The <b>Summit Wi-Fi</b> box on the <b>MyMISMO</b> page holds the attendee Wi-Fi for the Summit picked in the menu: the <b>Network Name</b>, the <b>Password</b>, the <b>Sponsor</b> (the company as named in the Sponsorship Portal, for example Factual Data; the box suggests the Summit&rsquo;s sponsors from the portal) and an optional short <b>Note</b> (for example, Accept the terms on the page that opens). Fill it in once the hotel sets the network up; each box saves when you leave it. Once a network is entered it goes out with the website agenda (so it is <b>public</b>; enter only the attendee network), and MyMISMO shows a Summit Wi-Fi card from three days before the Summit through its last day, with the sponsor, network, password and Copy Password (in the store apps, Join Wi-Fi hands the network to the phone). Nothing is published until the network is entered, and clearing the network takes it off. Undo takes a change back. Each Summit has its own.</li>
+        <li><b>Summit HQ has no MyMISMO page (since November 28, 2026).</b> The <b>Summit Wi-Fi</b> is its own section on the <b>Resume</b>, each Summit&rsquo;s <b>Registration Link</b> for the Next Summit is on <b>Registration</b>, and everything else the MISMO team does with MyMISMO is on MISMO Media&rsquo;s MyMISMO page: attendee reports, alerts to attendees&rsquo; phones, presentation slides and announcing the next Summit (Announce Now, Announce At and Take Back). Anything kept here from before (alerts sent, slide lists, an earlier announcement) stays in Summit HQ&rsquo;s data and in the Backup file; it is no longer shown or changed here.</li>
+        <li><b>Summit HQ &rarr; MyMISMO: the Summit Wi-Fi.</b> The <b>Summit Wi-Fi</b> section on the <b>Resume</b> (its own card, after Overview; it does not print on the resume) holds the attendee Wi-Fi for the Summit picked in the menu: the <b>Network Name</b>, the <b>Password</b>, the <b>Sponsor</b> (the company as named in the Sponsorship Portal, for example Factual Data; the box suggests the Summit&rsquo;s sponsors from the portal) and an optional short <b>Note</b> (for example, Accept the terms on the page that opens). Fill it in once the hotel sets the network up; each box saves when you leave it. Once a network is entered it goes out with the website agenda (so it is <b>public</b>; enter only the attendee network), and MyMISMO shows a Summit Wi-Fi card from three days before the Summit through its last day, with the sponsor, network, password and Copy Password (in the store apps, Join Wi-Fi hands the network to the phone). The card says <b>On MyMISMO</b> once it has gone out, <b>Not Set</b> before. Nothing is published until the network is entered, and clearing the network takes it off. Undo takes a change back. Each Summit has its own. (The Overview&rsquo;s WiFi box is different: it is what the hotel reads for the meeting space.)</li>
         <li><b>Summit HQ &rarr; MyMISMO: each meal&rsquo;s menu.</b> The menu pasted into a meal or break in <b>Hotel Specs</b> (the same box that fills the Resume&rsquo;s CATERING) goes out with the website agenda, and MyMISMO shows it on that session; until then MyMISMO says the menu shows once it is set with the hotel. It goes on the breakfasts, the receptions and the Newcomer Orientation lunch and the Morning and Afternoon Breaks on the days without General Sessions once the Summit&rsquo;s week is on the website (<b>Show on the Website Agenda</b> on the Schedule), and on each <b>Break</b> in General Sessions ticked <b>On Website</b> (the Morning Break menu for a break before noon, the Afternoon Break menu after). One item a line; a line ending in a colon is a heading (Hot Breakfast:), a dash adds a short description (Buttermilk Biscuits &ndash; honey butter), and (V), (VG), (GF), (DF) or (N) at the end of an item marks it Vegetarian, Vegan, Gluten-Free, Dairy-Free or Contains Nuts. It is <b>public</b>, so nothing else goes: a &ldquo;menu to be confirmed&rdquo; or TBD line, prices, headcounts, contacts, emails and phone numbers are left out, and an empty or placeholder menu sends nothing. Changes reach MyMISMO on their own, usually within about five minutes.</li>
         <li><b>Summit HQ &rarr; MyMISMO: the Champions Lounge.</b> Once the Summit&rsquo;s week is on the website (<b>Show on the Website Agenda</b> on the Schedule), the Champions Lounge goes out with the website agenda: its name, the room it is in on the Schedule (the Champions Lounge room, or wherever it has been moved) and the days it is held, with no times and the line &ldquo;A benefit for MISMO Champions&rdquo;. MyMISMO shows it at the top of each of those days. Move it on the Schedule and the new room follows on its own, usually within about five minutes; if it moves partway through the week, each room goes with its own days. Taking the week off the website takes the lounge off too.</li>
-        <li><b>Summit HQ &rarr; MyMISMO: the Next Summit.</b> MISMO announces the next Summit during the current Summit&rsquo;s Tuesday General Sessions and opens its registration then. The <b>Next Summit</b> box on the <b>MyMISMO</b> page holds each Summit&rsquo;s <b>Registration Link</b> (the full web address, starting https://). On the current Summit it also has <b>Announce Next Summit</b> and an optional <b>Announce At</b> date and time (in your computer&rsquo;s time zone), a backup in case nobody presses the button. The next Summit is the first one after the current Summit that has a Registration Link; once it has one, its name, city, hotel, dates and link go out with the website agenda (so they are <b>public</b>), even before its own agenda is ready. MyMISMO shows its Next Summit card (with days to go and Register Now) when the button is pressed or Announce At comes, within about three minutes, keeps the current Summit in place through its last day, and after that shows the next Summit until its own agenda is published. <b>Take Back</b> undoes an announcement; clearing the link takes the next Summit off. Undo takes a change back. Press the button only for real: it shows on every attendee&rsquo;s app.</li>
-        <li><b>MyMISMO &rarr; Summit HQ: attendee reports.</b> Attendees can <b>Report</b> someone in MyMISMO, from that person&rsquo;s profile or from a conversation, picking a reason (harassment, spam, inappropriate or other) and adding a note. Apple requires the MISMO team to look into these promptly. On the <b>MyMISMO</b> page, <b>Attendee Reports</b> lists each report for the Summit picked in the menu: who it is about, who sent it, the reason, their note and when. Look into it, write a short note of what was done, and press <b>Close</b>. Closed reports stay listed with that note, and <b>Reopen</b> puts one back. The <b>Open Reports</b> figure at the top and the red number on the MyMISMO menu button show how many are still open (checked when Summit HQ opens and every five minutes). The reports are kept in MyMISMO&rsquo;s own data and read through the save relay; Summit HQ keeps no copy, and nobody is emailed. Only Jonna sees them for now (the people the relay lists as MyMISMO&rsquo;s senders; the relay checks too). The panel only shows once the relay answers for reports. MISMO Media&rsquo;s MyMISMO page shows the same reports, so closing one in either place closes it in both. Undo puts a report back the way it was.</li>
+        <li><b>Summit HQ &rarr; MyMISMO: the Next Summit.</b> MISMO announces the next Summit during the current Summit&rsquo;s Tuesday General Sessions and opens its registration then. The <b>Next Summit Registration Link</b> card on <b>Registration</b> holds each Summit&rsquo;s <b>Registration Link</b> (the full web address, starting https://) for the Summit picked in the menu. The next Summit is the first one after the current Summit that has a Registration Link; once it has one, its name, city, hotel, dates and link go out with the website agenda (so they are <b>public</b>), even before its own agenda is ready, and the card says which Summit is going out. Announcing it in MyMISMO (Announce Now, an Announce At backup time, and Take Back) is on MISMO Media&rsquo;s MyMISMO page now. MyMISMO shows its Next Summit card (with days to go and Register Now) once it is announced, keeps the current Summit in place through its last day, and after that shows the next Summit until its own agenda is published. Clearing the link takes the next Summit off. Undo takes a change back.</li>
+        <li><b>MyMISMO attendee reports are in MISMO Media.</b> When an attendee reports someone in MyMISMO, it shows on MISMO Media&rsquo;s MyMISMO page (Attendee Reports, with Close and Reopen and a note of what was done). Summit HQ no longer shows them or counts them on the menu.</li>
         <li><b>Summit HQ &rarr; the hotel.</b> The resume, issued from the Resume tab.</li>
         <li><b>Summit HQ &rarr; the scheduled emails.</b> Summit HQ keeps two small ready-to-read summaries up to date on its own whenever anything changes: the open tasks (read by the Monday task email) and each Summit&rsquo;s registrants by company, name, job title and In-Person or Virtual (read by the Registration List to Sponsors email, together with that email&rsquo;s finished wording). That flow writes back what it sent each Friday, which Registration shows under Weekly List to Sponsors.</li>
         <li><b>People &rarr; Bernie.</b> Each speaker added on People is written to a small ready-made list that the <b>New Speakers to Register</b> flow reads every weekday morning, so Bernie gets one email rather than one per speaker.</li>
@@ -7983,7 +7968,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li>Sponsors register themselves with their comp code; Summit HQ does not track their registration.</li>
         <li>Champion Codes&rsquo; <b>Used</b> counts come from the campaign code on the weekly SummitHQ_Registration report (added November 9, 2026), so they start with the Friday, November 13 email; until then Winter 2027&rsquo;s counts are the ones from the Smartsheet.</li>
         <li>Champion Codes refreshes from Member 360 only when someone with Member 360 access opens Summit HQ, and it cannot set up codes in Aptify; Bernie does that.</li>
-        <li>MyMISMO: attendee reports are MyMISMO&rsquo;s, read live through the save relay, so they are not in the Backup file; if the relay can&rsquo;t be reached, the reports panel doesn&rsquo;t show until it can. Alerts and slides are in MISMO Media now (see How the Systems Connect).</li>
+        <li>MyMISMO: attendee reports, alerts, slides and announcing the next Summit are in MISMO Media (see How the Systems Connect). Summit HQ keeps only the Summit Wi-Fi (on the Resume) and the Registration Links (on Registration).</li>
       </ul>
     </div>
   </details>
@@ -8080,6 +8065,9 @@ textarea,input,select{font-family:var(--ui,inherit)}
     <section class="ws-card" id="rg-list"></section>
     <section class="ws-card" id="rg-spon" aria-label="Weekly list to sponsors"></section>
     <section class="ws-card" id="rg-champ" aria-label="Champion codes"></section>
+    <!-- CN-097 (Nov 28, 2026): each Summit's Registration Link for MyMISMO's Next Summit card, drawn by the
+         "SUMMIT WI-FI AND NEXT SUMMIT" script (renderNext) -->
+    <section class="ws-card" id="rg-next" aria-label="Next Summit Registration Link"></section>
     <section class="ws-method" id="rg-method"></section>
   </div>
 </div>
@@ -8746,7 +8734,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
     t.textContent=name.trim(); s.textContent=line.replace(/\s+/g,' ').trim();
     const acts=$('#rg-acts'); acts.textContent='';
     /* Jonna, 2026-11-09: straight to the two cards further down, without scrolling */
-    [['Weekly List to Sponsors','rg-spon'],['Champion Codes','rg-champ']].forEach(([l,id])=>{
+    [['Weekly List to Sponsors','rg-spon'],['Champion Codes','rg-champ'],['Next Summit','rg-next']].forEach(([l,id])=>{
       const b=btn(l,'ghost',()=>{ const n=document.getElementById(id); if(n) n.scrollIntoView({behavior:'smooth', block:'start'}); });
       b.dataset.jump=id; acts.appendChild(b); });
     if(!canEdit()) return;
@@ -9948,9 +9936,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
 (function(){
   "use strict";
   const TAB={grid:'Schedule', specs:'Hotel Specs', ros:'Run of Show', people:'People', resume:'Resume', trunk:'Trunk', reg:'Registration',
-             gs:'General Sessions', wk:'Workshop', champ:'Champion Codes', mm:'MyMISMO'};
-  /* Champion Codes lives on Registration (Amy, 2026-11-16: Undo was greyed out there) */
-  const HOME={champ:'reg'};
+             gs:'General Sessions', wk:'Workshop', champ:'Champion Codes',
+             wifi:'Summit Wi-Fi', next:'Next Summit'};
+  /* Champion Codes lives on Registration (Amy, 2026-11-16: Undo was greyed out there); the Summit Wi-Fi
+     is a section of the Resume and the Next Summit's Registration Link is on Registration (CN-097) */
+  const HOME={champ:'reg', wifi:'resume', next:'reg'};
   const stack=[];        /* [{src, label}] — the merged timeline */
   const panes={};        /* src -> undo function */
   let btn=null, busy=false;
@@ -24015,7 +24005,8 @@ startClock();
     billing:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h4"/>',
     overview:'<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
     rooming:'<path d="M4 21V5a2 2 0 012-2h12a2 2 0 012 2v16M9 21v-5h6v5M8 7h2M14 7h2M8 11h2M14 11h2"/>',
-    fns:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>'};
+    fns:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/>',
+    wifi:'<path d="M2 9a15 15 0 0120 0M5 12.5a10 10 0 0114 0M8.5 16a5 5 0 017 0"/><circle cx="12" cy="19" r="1"/>'};
   function rzDecorate(){
     const body=$('#rz-docbody'); if(!body) return;
     let g=[]; try{ g=gaps(); }catch(e){}
@@ -24023,6 +24014,14 @@ startClock();
     body.querySelectorAll(':scope > section[id^="rz-sec-"]').forEach(sec=>{
       const id=sec.id.slice(7), h=sec.querySelector(':scope > h2'); if(!h) return;
       const t=g.filter(x=>x.sec===id).length, c=ch.has(id);
+      /* CN-097: the Summit Wi-Fi is not part of what the hotel reads, so it says whether MyMISMO has it */
+      const wf= id==='wifi'? !!(window.__mymismo && window.__mymismo.wifiOn(ST.venue)) : null;
+      if(wf!==null){ sec.dataset.state=wf?'ok':'tbd'; sec.classList.add('rzc');
+        let ic=h.querySelector('.rzc-ic'); if(!ic){ ic=mk('span','rzc-ic'); ic.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+RZ_ICON.wifi+'</svg>'; h.insertBefore(ic, h.firstChild); }
+        let chip=h.querySelector('.rzc-chip'); if(!chip){ chip=mk('span','rzc-chip'); h.appendChild(chip); }
+        chip.textContent= wf? '\u2713 On MyMISMO' : 'Not Set'; chip.className='rzc-chip '+(wf?'ok':'tbd');
+        if(!sec.querySelector(':scope > .rzc-lines')){ const l=mk('div','rzc-lines'); l.innerHTML='<i></i><i></i><i></i>'; sec.appendChild(l); }
+        return; }
       const st= t? 'tbd' : c? 'chg' : 'ok';
       sec.dataset.state=st; sec.classList.add('rzc');
       let ic=h.querySelector('.rzc-ic');
@@ -24184,6 +24183,13 @@ startClock();
     g.appendChild(field('WiFi','wifi',{area:true, need:true, ph:'Network name and password for the meeting space'}));
     const sn=mk('div','note','Staff office comes from the Schedule: '+((feed()||{}).office||'no office room set')+'.');
     s.inn.appendChild(g); s.inn.appendChild(sn); body.appendChild(s.c);
+
+    /* CN-097 (Nov 28, 2026): the attendee Summit Wi-Fi for MyMISMO, its own section, not printed.
+       Its boxes, saving and publishing are the "SUMMIT WI-FI AND NEXT SUMMIT" script's (wifiBox) */
+    if(window.__mymismo && window.__mymismo.wifiBox){
+      s=card('wifi','Summit Wi-Fi','For MyMISMO; not printed');
+      s.inn.appendChild(window.__mymismo.wifiBox(ST.venue)); body.appendChild(s.c);
+    }
 
     /* guest rooms */
     s=card('rooming','Guestroom and rate assignments','One row per person');
@@ -24861,6 +24867,8 @@ startClock();
     window.addEventListener('hq:save',()=>{ try{ if(saveT){ flushSave(); flash('Saved'); } }catch(e){} });
     /* the MISMO Team card's dates show in the guest rooms */
     window.addEventListener('hq:team-travel',()=>{ rerenderSoon(); autoTeamRoomsSoon(); });
+    /* CN-097: the Summit Wi-Fi section follows its own records */
+    window.addEventListener('hq:mm-wifi',()=>rerenderSoon());
     rerenderSoon();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
@@ -24875,12 +24883,12 @@ startClock();
     ros:document.getElementById("app-ros"),people:document.getElementById("app-people"),
     resume:document.getElementById("app-resume"),reg:document.getElementById("app-reg"),
     gs:document.getElementById("app-gs"),wk:document.getElementById("app-wk"),trunk:document.getElementById("app-trunk"),help:document.getElementById("app-help"),
-    desk:document.getElementById("app-desk"),mm:document.getElementById("app-mm")};
+    desk:document.getElementById("app-desk")};
   const btns=[...document.querySelectorAll(".hq nav button")];
   const note=document.getElementById("hqNote");
   const LABEL={grid:"Schedule the week",specs:"What the hotel sets up",
     ros:"Track the work",people:"Speakers, sponsors and the board",resume:"Tell the hotel",reg:"Who has registered",
-    gs:"Build Tuesday's General Sessions",wk:"Build Monday's Workshop",trunk:"What goes to the Summit",help:"How Summit HQ works",desk:"Bernie's registrations",mm:"Wi-Fi, next Summit and reports for the app"};
+    gs:"Build Tuesday's General Sessions",wk:"Build Monday's Workshop",trunk:"What goes to the Summit",help:"How Summit HQ works",desk:"Bernie's registrations"};
   /* Hotel Specs and People are views of Run of Show now — they are the same
      cycle — so all three light the one tab and share the strip of chips. */
   /* Jonna, 2026-10-31: People, Hotel Specs and The Trunk are their own pages in the menu now */
@@ -24996,7 +25004,7 @@ startClock();
       discussion:'the meeting', notes:'the notes', schedule:'the Schedule',
       resume:'the resume', people:'the people', photos:'the headshots', private:'the contact details',
       sponsors:'the sponsors', trunk:'the trunk', registration:'the registration numbers', 'sponsor-email':'the sponsors\u2019 email wording', 'champion-codes':'the champion codes',
-      'mymismo-slides':'the MyMISMO slide lists', 'mymismo-alerts':'the MyMISMO alerts sent', 'mymismo-wifi':'the Summit Wi-Fi', 'mymismo-next':'the Next Summit links and announcement'};
+      'mymismo-slides':'the MyMISMO slide lists', 'mymismo-alerts':'the MyMISMO alerts sent', 'mymismo-wifi':'the Summit Wi-Fi', 'mymismo-next':'the Next Summit Registration Links (and the announcement kept from before)'};
     let n=0;
     for(const c of COLLECTIONS){
       n++;
@@ -32902,195 +32910,88 @@ SessionDay({p:'wk', label:'Workshop', sid:'workshop', dayOff:0, dayName:'Monday'
 </script>
 
 <style>
-/* ── MyMISMO (CN-037, Nov 25, 2026; alerts and slides moved to MISMO Media, CN-065) ── */
-#app-mm .mm-strip{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
-#app-mm .mm-tile{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px 14px;min-width:140px;display:flex;flex-direction:column;gap:2px}
-#app-mm .mm-tile b{font-family:var(--display);font-size:20px;font-weight:800;color:var(--ink);line-height:1.1;font-variant-numeric:tabular-nums}
-#app-mm .mm-tile span{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
-#app-mm .mm-card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin-bottom:16px}
-#app-mm .mm-card h2{font-size:16px;font-weight:700;color:var(--ink);margin:0 0 4px}
-#app-mm .mm-card .mm-lede{font-size:12.5px;color:var(--ink-2);margin:0 0 12px}
-#app-mm label.mm-l{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin:10px 0 4px}
-#app-mm label.mm-l small{font-weight:500;color:var(--ink-3);margin-left:6px;font-variant-numeric:tabular-nums}
-#app-mm label.mm-l small.over{color:var(--bad-ink)}
-#app-mm .mm-in{width:100%;box-sizing:border-box;font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line-2);border-radius:3px;padding:7px 9px}
-#app-mm .mm-in:focus-visible{outline:2px solid #74bfeb;outline-offset:1px}
-#app-mm .mm-row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
-#app-mm .mm-form{flex:1 1 300px;min-width:0}
-#app-mm .mm-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
-#app-mm .mm-msg{font-size:12.5px;color:var(--ink-2)}
-#app-mm .mm-msg.ok{color:var(--good)} #app-mm .mm-msg.bad{color:var(--bad-ink)}
-#app-mm .mm-day{font-size:11px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--ink-3);margin:14px 0 4px}
-#app-mm .mm-foot{font-size:11.5px;color:var(--ink-3);margin-top:10px}
-/* CN-040: attendee reports */
-#app-mm .mm-tile.mm-warn b{color:var(--bad-ink)}
-#app-mm .mm-rep{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,auto);gap:6px 16px;padding:10px 0;border-bottom:1px solid var(--line);align-items:start}
-#app-mm .mm-rep:last-child{border-bottom:0}
-#app-mm .mm-rep .mm-rh{font-size:13px;color:var(--ink)}
-#app-mm .mm-rep .mm-rh small{color:var(--ink-3);font-size:11.5px;margin-left:6px}
-#app-mm .mm-rep .mm-why{display:inline-block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;border-radius:3px;padding:1px 6px;background:var(--bad-soft);color:var(--bad-ink);margin-right:6px}
-#app-mm .mm-rep.closed .mm-why{background:var(--sunk);color:var(--ink-3)}
-#app-mm .mm-rep p{margin:4px 0 0;font-size:12.5px;color:var(--ink-2);white-space:pre-wrap;word-break:break-word}
-#app-mm .mm-rep .mm-do{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#app-mm .mm-rep .mm-do .mm-in{flex:1 1 200px;width:auto}
-#app-mm .mm-rep .mm-done{font-size:12.5px;color:var(--ink-2)}
-#app-mm .mm-rep .mm-done b{color:var(--good)}
-.hq nav button .mm-rep-n{margin-left:auto;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:var(--bad-ink,#b42318);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center;font-variant-numeric:tabular-nums}
-.hq nav button .mm-rep-n[hidden]{display:none}
+/* ── The Summit Wi-Fi box (a section of the Resume) and the Next Summit's Registration Link (on
+      Registration), CN-097, Nov 28, 2026; before that they were on the MyMISMO page (CN-044, CN-047) ── */
+.mm-box .mm-lede{font-size:12.5px;color:var(--ink-2);margin:0 0 8px;line-height:1.5}
+.mm-box label.mm-l{display:block;font-size:11.5px;font-weight:600;color:var(--ink-2);margin:10px 0 4px;text-transform:none;letter-spacing:0}
+.mm-box label.mm-l small{font-weight:500;color:var(--ink-3);margin-left:6px;font-variant-numeric:tabular-nums}
+.mm-box .mm-in{width:100%;box-sizing:border-box;font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1px solid var(--line-2);border-radius:3px;padding:7px 9px}
+.mm-box .mm-in:focus-visible{outline:2px solid #74bfeb;outline-offset:1px}
+.mm-box .mm-row{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.mm-box .mm-form{flex:1 1 260px;min-width:0}
+.mm-box .mm-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.mm-box .mm-msg{font-size:12.5px;color:var(--ink-2)}
+.mm-box .mm-msg.ok{color:var(--good)} .mm-box .mm-msg.bad{color:var(--bad-ink)}
+.mm-box .mm-foot{font-size:11.5px;color:var(--ink-3);margin:8px 0 0;line-height:1.5}
 </style>
 
 <script>
 /* ============================================================
-   MYMISMO (CN-037, MyMISMO, approved by Jonna Nov 25, 2026). MyMISMO is MISMO's attendee app
-   (resources.mismo.org/mymismo/). This page keeps the Summit Wi-Fi, the Next Summit and
-   attendee reports.
+   SUMMIT WI-FI AND NEXT SUMMIT, FOR MYMISMO (CN-044, CN-047; moved Nov 28, 2026, CN-097,
+   approved by Jonna). MyMISMO is MISMO's attendee app (resources.mismo.org/mymismo/).
+   Summit HQ has no MyMISMO page any more:
+   - the Summit Wi-Fi box is a section of the Resume (rz:wifi; the Resume's renderDoc() asks
+     wifiBox() for it, and redraws on hq:mm-wifi);
+   - each summit's Registration Link is on Registration (#rg-next, drawn by renderNext());
+   - attendee reports are on MISMO Media's MyMISMO page (CN-061), alerts and slides too (CN-065);
+   - announcing the next summit (Announce Next Summit, Announce At, Take Back) moves to MISMO
+     Media (CN-098), which publishes /media/next-summit.json for MyMISMO (CN-099).
+   What the MyMISMO page kept is left in Summit HQ's data as an archive, never deleted and still
+   in the Backup file: mymismo-alerts/<summit>, mymismo-slides/<summit> and their slide-<id>
+   files (CN-065), and announced / announcedBy / announceAt on mymismo-next/<summit>, which this
+   page no longer changes.
 
-   ALERTS AND SLIDES MOVED (CN-065, approved by Jonna Nov 27, 2026). Writing alerts, Send to
-   Phones and Add Slides on sessions are in MISMO Media now (CN-063), and the relay reads the
-   slides feed from GitMISMO/marketing-hq-data (CN-064). Summit HQ no longer writes
-   data/feed-mymismo-slides.json. Anything kept from before (mymismo-alerts/<summit>,
-   mymismo-slides/<summit> and their slide-<id> files) is left in Summit HQ's data as an
-   archive: never deleted, still in the Backup file, no longer shown or changed here.
+   SUMMIT WI-FI (CN-044, Factual Data sponsors the Wi-Fi). Each summit has network, password,
+   sponsor (the company as named in the Sponsorship Portal) and an optional short note, kept in
+   mymismo-wifi/<summit> ({network, password, sponsor, note, at, by}). Once a network is entered
+   it is published in the PUBLIC website agenda feed as summits.<id>.wifi {network, password,
+   sponsor, note} (the website copies it into summit-agenda/agenda.json, where MyMISMO reads it);
+   with no network, wifi is left out. It is meant to be public: attendees need it. Undo: `wifi`.
 
-   ATTENDEE REPORTS (CN-040, relay request 15, for Apple's App Review Guideline 1.2). An
-   attendee can report someone from MyMISMO; the relay keeps the reports in MyMISMO's own
-   data. For the people in SENDERS (the relay's alertSenders, which it checks again) the page
-   reads GET /mymismo/staff/reports?summit=<id> with the signed-in token
-     -> {reports:[{id, about, aboutName, byName, reason, note, at, status, action}]}
-   and closes or reopens one with POST /mymismo/staff/reports {summit, id, status:'closed'|
-   'open', action} (action: a short note of what was done, 300 characters). The panel, its
-   Open Reports tile and the count on the MyMISMO menu button stay hidden until the GET
-   answers 200. Summit HQ keeps no copy of the reports. Nothing is emailed. Undo (`mm`) puts
-   a report back the way it was.
-
-   SUMMIT WI-FI (CN-044, MyMISMO, approved by Jonna Nov 25, 2026: Factual Data sponsors the
-   Wi-Fi). Each summit has a Summit Wi-Fi box: network, password, sponsor (the company as
-   named in the Sponsorship Portal) and an optional short note, kept in mymismo-wifi/<summit>
-   ({network, password, sponsor, note, at, by}). Once a network is entered it is published
-   in the PUBLIC website agenda feed as summits.<id>.wifi {network, password, sponsor, note}
-   (the website copies it into summit-agenda/agenda.json, where MyMISMO reads it); with no
-   network, wifi is left out. It is meant to be public: attendees need it. Undo joins as `mm`.
+   NEXT SUMMIT (CN-047). Each summit keeps mymismo-next/<summit>: {register, at, by} (its own
+   Registration Link). The current summit is the latest one whose first day has come (before any
+   has, the first one); the next summit is the first one after it with a Registration Link and
+   dates. publishUpcoming() writes it into the PUBLIC website agenda feed as the top-level
+   upcoming {id, name, city, venue, dates, first, last, register, announced, announceAt}, and
+   leaves upcoming out when there is none. announced / announceAt are carried as stored on the
+   current summit's record until MyMISMO marks CN-099 Done (it then reads them from MISMO
+   Media); after that, set CARRY_ANNOUNCE to false and they are no longer written. Undo: `next`.
    ============================================================ */
 (function(){
   'use strict';
-  const RELAY='https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
-  const SENDERS=['jcritchley@mismo.org'];          /* the relay's alertSenders, who handle reports (it checks too) */
-  const ST={db:null, wifi:{}, next:{}, loaded:{wifi:false, next:false}, msg:{}, undo:[]};
+  /* CN-097: true until MyMISMO marks CN-099 Done; then false, and upcoming stops carrying announced/announceAt */
+  const CARRY_ANNOUNCE=true;
+  const ST={db:null, wifi:{}, next:{}, loaded:{wifi:false, next:false}, msg:{}, undo:{wifi:[], next:[]}};
   const $=id=>document.getElementById(id);
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const vid=()=>{ const p=$('venue-pick'); return (p&&p.value)||''; };
-  const venue=()=>{ try{ return (window.__scheduleVenues?window.__scheduleVenues():[]).find(v=>v.id===vid())||null; }catch(e){ return null; } };
   const RS=()=>window.ResourcesSession||null;
   const me=()=>{ try{ const s=RS()&&RS().current(); return String((s&&s.email)||'').toLowerCase(); }catch(e){ return ''; } };
-  const tok=()=>{ try{ return (RS()&&RS().token())||''; }catch(e){ return ''; } };
   const canEdit=()=>{ try{ const R=RS(); return R&&R.canEdit? !!R.canEdit('summit-hq') : true; }catch(e){ return true; } };
-  const isSender=()=>SENDERS.includes(me());
   const clone=v=>JSON.parse(JSON.stringify(v));
   const when=iso=>{ try{ return new Date(iso).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ return String(iso||''); } };
+  const pick=sid=>{ const p=$('venue-pick'); if(p && sid && p.value!==sid){ p.value=sid; p.dispatchEvent(new Event('change')); } };
+  const wifiChanged=()=>{ try{ window.dispatchEvent(new CustomEvent('hq:mm-wifi')); }catch(e){} };
 
-  /* Undo (`mm`): a report, the Wi-Fi or the Next Summit back the way it was */
-  async function undoMm(){
-    const e=ST.undo.pop(); if(!e) return;
-    if(e.rep){
-      if(e.rep.sid!==vid()){ const p=$('venue-pick'); if(p){ p.value=e.rep.sid; p.dispatchEvent(new Event('change')); } await loadReports(true); }
-      await setReport(e.rep.id, e.rep.status, {action:e.rep.action}); return;
-    }
-    if(!ST.db) return;
-    if(e.next){
-      const from=clone(ST.next[e.sid]||{});
-      ST.next[e.sid]=e.data; delete nxDraft[e.sid]; render();
-      try{ await ST.db.doc('mymismo-next/'+e.sid).set(e.data, {base:from}); }catch(x){}
-      await publishUpcoming(); render(); return;
-    }
-    if(e.wifi){
-      const from=clone(ST.wifi[e.sid]||{});
-      ST.wifi[e.sid]=e.data; render();
-      try{ await ST.db.doc('mymismo-wifi/'+e.sid).set(e.data, {base:from}); }catch(x){}
-      await publishWifi(); render(); return;
-    }
+  /* Undo: the Wi-Fi (shown on the Resume) or a Registration Link (shown on Registration) back the way it was */
+  async function undoWifi(){
+    const e=ST.undo.wifi.pop(); if(!e||!ST.db) return;
+    pick(e.sid);
+    const from=clone(ST.wifi[e.sid]||{});
+    ST.wifi[e.sid]=e.data; delete wfDraft[e.sid]; wifiChanged();
+    try{ await ST.db.doc('mymismo-wifi/'+e.sid).set(e.data, {base:from}); }catch(x){}
+    await publishWifi(); wifiChanged();
   }
-  /* ---------- attendee reports (CN-040) ---------- */
-  const REP={on:false, sid:'', list:[], at:0, busy:'', note:{}, msg:null};
-  const REASON={harassment:'Harassment', spam:'Spam', inappropriate:'Inappropriate', other:'Other'};
-  const openReports=()=>REP.list.filter(r=>r.status!=='closed');
-  function paintBadge(){
-    const b=$('mm-rep-n'); if(!b) return;
-    const n=REP.on && REP.sid===vid()? openReports().length : 0;
-    b.textContent=n? String(n) : ''; b.hidden=!n;
-    b.title=n? n+' open attendee report'+(n===1?'':'s') : '';
-  }
-  async function loadReports(force){
-    const sid=vid();
-    if(!sid || !isSender() || !tok()){ REP.on=false; REP.list=[]; REP.sid=sid; paintBadge(); return false; }
-    if(!force && REP.sid===sid && REP.at && Date.now()-REP.at<60000) return REP.on;
-    REP.at=Date.now();
-    let res=null, b={};
-    try{
-      res=await fetch(RELAY+'/mymismo/staff/reports?summit='+encodeURIComponent(sid),{cache:'no-store', headers:{Authorization:'Bearer '+tok()}});
-      b=await res.json().catch(()=>({}));
-    }catch(e){ res=null; }
-    if(vid()!==sid) return REP.on;                 /* the summit changed meanwhile */
-    if(!res && REP.sid===sid && REP.on) return true; /* a blip: keep what is showing */
-    if(res && res.status===200 && b && Array.isArray(b.reports)){ REP.on=true; REP.list=b.reports.filter(r=>r && r.id); }
-    else { REP.on=false; REP.list=[]; }
-    REP.sid=sid; paintBadge(); return REP.on;
-  }
-  async function postReport(sid, id, status, action){
-    let res=null, b={};
-    try{
-      res=await fetch(RELAY+'/mymismo/staff/reports',{method:'POST', cache:'no-store',
-        headers:{'Content-Type':'application/json', Authorization:'Bearer '+tok()},
-        body:JSON.stringify({summit:sid, id, status, action})});
-      b=await res.json().catch(()=>({}));
-    }catch(e){ res=null; }
-    if(res && res.ok && b && b.ok) return '';
-    const st=res? res.status : 0;
-    return !res? 'Could not reach the save relay; nothing changed. Try again.'
-      : st===401? 'Your sign-in has run out. Sign in again and try again.'
-      : st===403? 'Only the people Jonna named can handle attendee reports.'
-      : 'The relay answered '+st+'; nothing changed. Try again.';
-  }
-  async function setReport(id, status, fromUndo){
-    const sid=vid(), r=REP.list.find(x=>x.id===id); if(!sid||!r||REP.busy) return;
-    const action=status==='closed'? String(fromUndo? fromUndo.action : (REP.note[id]||'')).trim().slice(0,300) : String((fromUndo? fromUndo.action : r.action)||'');
-    if(status==='closed' && !action && !fromUndo){ REP.msg={id, bad:true, t:'Write a short note of what was done, then Close.'}; render(); return; }
-    const before={status:r.status==='closed'?'closed':'open', action:String(r.action||'')};
-    REP.busy=id; REP.msg={id, t:status==='closed'? 'Closing…' : 'Reopening…'}; render();
-    const err=await postReport(sid, id, status, action);
-    REP.busy='';
-    if(err){ REP.msg={id, bad:true, t:err}; render(); return; }
-    r.status=status; r.action=action; delete REP.note[id];
-    REP.msg={id, t:status==='closed'? 'Closed.' : 'Reopened.'};
-    if(!fromUndo){
-      ST.undo.push({rep:{sid, id, status:before.status, action:before.action}}); if(ST.undo.length>40) ST.undo.shift();
-      try{ if(window.__hqUndo){ window.__hqUndo.register('mm', undoMm); window.__hqUndo.record('mm', (status==='closed'?'closed':'reopened')+' a report about '+(r.aboutName||'an attendee')); } }catch(e){}
-    }
-    paintBadge(); render();
-    await loadReports(true); render();
-  }
-  function reportsCard(sid){
-    if(!REP.on || REP.sid!==sid) return '';
-    const open=openReports(), closed=REP.list.filter(r=>r.status==='closed');
-    const row=r=>{
-      const m=REP.msg && REP.msg.id===r.id? REP.msg : null, isC=r.status==='closed', busy=REP.busy===r.id;
-      return '<div class="mm-rep'+(isC?' closed':'')+'" data-rep="'+esc(r.id)+'"><div>'
-        +'<div class="mm-rh"><span class="mm-why">'+esc(REASON[r.reason]||r.reason||'Other')+'</span>About <b>'+esc(r.aboutName||'Deleted account')+'</b>'
-        +'<small>from '+esc(r.byName||'Deleted account')+' · '+esc(when(r.at))+'</small></div>'
-        +(r.note? '<p>'+esc(r.note)+'</p>' : '<p><i>No note.</i></p>')+'</div>'
-        +'<div class="mm-do">'+(isC
-          ? '<span class="mm-done"><b>Closed.</b> '+esc(r.action||'')+'</span><button class="btn ghost" type="button" data-repopen="'+esc(r.id)+'"'+(busy?' disabled':'')+'>Reopen</button>'
-          : '<input class="mm-in" id="mm-rn-'+esc(r.id)+'" data-repnote="'+esc(r.id)+'" maxlength="300" placeholder="What was done (e.g. spoke with them; blocked them)" value="'+esc(REP.note[r.id]||'')+'">'
-            +'<button class="btn" type="button" data-repclose="'+esc(r.id)+'"'+(busy?' disabled':'')+'>Close</button>')
-        +(m? '<span class="mm-msg'+(m.bad?' bad':' ok')+'">'+esc(m.t)+'</span>' : '')+'</div></div>';
-    };
-    return '<section class="mm-card" id="mm-reports"><h2>Attendee Reports</h2>'
-      +'<p class="mm-lede">When an attendee reports someone in MyMISMO (from a profile or a conversation), it shows here. Look into each one promptly, then Close it with a short note of what was done. Nobody is emailed; the person reported is not told who sent it.</p>'
-      +(open.length? open.map(row).join('') : '<p class="mm-lede" style="margin:0">No open reports for this Summit.</p>')
-      +(closed.length? '<div class="mm-day">Closed ('+closed.length+')</div>'+closed.map(row).join('') : '')
-      +'</section>';
+  async function undoNext(){
+    const e=ST.undo.next.pop(); if(!e||!ST.db) return;
+    pick(e.sid);
+    const from=clone(ST.next[e.sid]||{});
+    ST.next[e.sid]=e.data; delete nxDraft[e.sid]; renderNext();
+    try{ await ST.db.doc('mymismo-next/'+e.sid).set(e.data, {base:from}); }catch(x){}
+    await publishUpcoming(); renderNext();
   }
 
-  /* ---------- Summit Wi-Fi (CN-044) ---------- */
+  /* ---------- Summit Wi-Fi (CN-044), a section of the Resume (CN-097) ---------- */
   const WF={network:64, password:64, sponsor:120, note:160};
   const wifiOut=w=>{ w=w||{}; const v=k=>String(w[k]==null?'':w[k]).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,WF[k]);
     return v('network')? {network:v('network'), password:v('password'), sponsor:v('sponsor'), note:v('note')} : null; };
@@ -33118,15 +33019,15 @@ SessionDay({p:'wk', label:'Workshop', sid:'workshop', dayOff:0, dayName:'Monday'
     };
     const p=wifiChain.then(go,go); wifiChain=p.catch(()=>{}); return p;
   }
-  async function saveWifi(){
-    const sid=vid(); if(!sid||!ST.db||!ST.loaded.wifi||!canEdit()) return;
-    const root=$('mm-root'), val=k=>{ const n=root&&root.querySelector('#mm-wf-'+k); return n? String(n.value).trim().slice(0,WF[k]) : ''; };
+  async function saveWifi(sid){
+    sid=sid||vid(); if(!sid||!ST.db||!ST.loaded.wifi||!canEdit()) return;
+    const val=k=>{ const n=$('mm-wf-'+k); return n? String(n.value).trim().slice(0,WF[k]) : String((ST.wifi[sid]||{})[k]||''); };
     const before=clone(ST.wifi[sid]||{}), next={network:val('network'), password:val('password'), sponsor:val('sponsor'), note:val('note')};
     delete wfDraft[sid];
     if(['network','password','sponsor','note'].every(k=>String(before[k]||'')===next[k])) return;
     next.at=new Date().toISOString(); next.by=me();
-    ST.undo.push({wifi:true, sid, data:before}); if(ST.undo.length>40) ST.undo.shift();
-    try{ if(window.__hqUndo){ window.__hqUndo.register('mm', undoMm); window.__hqUndo.record('mm', 'changed the Summit Wi-Fi'); } }catch(e){}
+    ST.undo.wifi.push({sid, data:before}); if(ST.undo.wifi.length>40) ST.undo.wifi.shift();
+    try{ if(window.__hqUndo){ window.__hqUndo.register('wifi', undoWifi); window.__hqUndo.record('wifi', 'changed the Summit Wi-Fi'); } }catch(e){}
     ST.wifi[sid]=next; ST.msg.wifi={t:'Saving…'}; paintWifiMsg();
     try{
       await ST.db.doc('mymismo-wifi/'+sid).set(next, {base:before});
@@ -33135,31 +33036,32 @@ SessionDay({p:'wk', label:'Workshop', sid:'workshop', dayOff:0, dayName:'Monday'
         : next.network? {t:'Saved. MyMISMO shows it from three days before the Summit, usually within a few minutes.'}
         : {t:'Saved. With no network entered, nothing is published.'};
     }catch(e){ ST.msg.wifi={bad:true, t:'That did not save: '+((e&&e.message)||'try again')}; }
-    render();
+    paintWifiMsg(); wifiChanged();
   }
   function paintWifiMsg(){ const m=$('mm-wf-msg'); if(m){ const x=ST.msg.wifi; m.textContent=x? x.t : ''; m.className='mm-msg'+(x&&x.bad?' bad':x?' ok':''); } }
-  function wifiCard(sid){
-    const saved=ST.wifi[sid]||{}, w=Object.assign({}, saved, wfDraft[sid]||{}), can=canEdit()&&ST.loaded.wifi, on=!!wifiOut(saved), m=ST.msg.wifi;
+  const wifiOn=sid=>!!wifiOut(ST.wifi[sid]);
+  /* the inside of the Resume's Summit Wi-Fi section, for the summit the Resume shows */
+  function wifiBox(sid){
+    sid=sid||vid();
+    const box=document.createElement('div'); box.className='mm-box'; box.id='mm-wifi';
+    const saved=ST.wifi[sid]||{}, w=Object.assign({}, saved, wfDraft[sid]||{}), can=canEdit()&&ST.loaded.wifi, on=wifiOn(sid), m=ST.msg.wifi;
     let spon=[]; try{ spon=window.__portalSponsors? (window.__portalSponsors(sid)||[]).map(r=>String(r.company||'').trim()).filter(Boolean) : []; }catch(e){}
     spon=[...new Set(spon)].sort((a,b)=>a.localeCompare(b));
-    const box=(k,label,ph,extra)=>'<label class="mm-l" for="mm-wf-'+k+'">'+label+'</label><input class="mm-in" id="mm-wf-'+k+'" data-wf="'+k+'" maxlength="'+WF[k]+'" autocomplete="off" spellcheck="false" value="'+esc(w[k]||'')+'" placeholder="'+esc(ph)+'"'+(extra||'')+(can?'':' disabled')+'>';
-    return '<section class="mm-card" id="mm-wifi"><h2>Summit Wi-Fi</h2>'
-      +'<p class="mm-lede">Fill this in once the hotel sets up the meeting Wi-Fi. MyMISMO shows a Summit Wi-Fi card from three days before the Summit through its last day, with the sponsor, network, password and Copy Password. It is <b>public</b> (it goes out with the website agenda), so enter only the attendee network. Nothing is published until the network is entered; clearing the network takes it off.</p>'
-      +'<div class="mm-row"><div class="mm-form">'+box('network','Network Name','MISMO Summit')+box('password','Password','As the hotel set it')+'</div>'
-      +'<div class="mm-form">'+box('sponsor','Sponsor <small>as named in the Sponsorship Portal</small>','Factual Data',' list="mm-wf-spon"')
+    const field=(k,label,ph,extra)=>'<label class="mm-l" for="mm-wf-'+k+'">'+label+'</label><input class="mm-in" id="mm-wf-'+k+'" data-wf="'+k+'" maxlength="'+WF[k]+'" autocomplete="off" spellcheck="false" value="'+esc(w[k]||'')+'" placeholder="'+esc(ph)+'"'+(extra||'')+(can?'':' disabled')+'>';
+    box.innerHTML='<p class="mm-lede">The attendee Wi-Fi for MyMISMO. Fill this in once the hotel sets up the meeting Wi-Fi. MyMISMO shows a Summit Wi-Fi card from three days before the Summit through its last day, with the sponsor, network, password and Copy Password. It is <b>public</b> (it goes out with the website agenda), so enter only the attendee network. Nothing is published until the network is entered; clearing the network takes it off. It does not print on the resume.</p>'
+      +'<div class="mm-row"><div class="mm-form">'+field('network','Network Name','MISMO Summit')+field('password','Password','As the hotel set it')+'</div>'
+      +'<div class="mm-form">'+field('sponsor','Sponsor <small>as named in the Sponsorship Portal</small>','Factual Data',' list="mm-wf-spon"')
       +'<datalist id="mm-wf-spon">'+spon.map(c=>'<option value="'+esc(c)+'">').join('')+'</datalist>'
-      +box('note','Note <small>optional, short</small>','Accept the terms on the page that opens')+'</div></div>'
+      +field('note','Note <small>optional, short</small>','Accept the terms on the page that opens')+'</div></div>'
       +'<div class="mm-acts"><span class="mm-msg">'+(on? 'On MyMISMO'+(saved.at? ' (changed '+esc(when(saved.at))+')' : '')+'.' : 'Not published yet: no network entered.')+'</span>'
-      +'<span id="mm-wf-msg" class="mm-msg'+(m&&m.bad?' bad':m?' ok':'')+'">'+esc(m? m.t : '')+'</span></div></section>';
+      +'<span id="mm-wf-msg" class="mm-msg'+(m&&m.bad?' bad':m?' ok':'')+'">'+esc(m? m.t : '')+'</span></div>';
+    box.addEventListener('input',e=>{ const k=e.target.getAttribute && e.target.getAttribute('data-wf'); if(k) (wfDraft[sid]=wfDraft[sid]||{})[k]=e.target.value; });
+    box.addEventListener('change',e=>{ if(e.target.getAttribute && e.target.getAttribute('data-wf')) saveWifi(sid); });
+    box.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.getAttribute && e.target.getAttribute('data-wf')){ e.preventDefault(); e.target.blur(); } });
+    return box;
   }
 
-  /* ---------- Next Summit (CN-047) ----------
-     Each summit keeps mymismo-next/<summit>: {register, at, by} (its own Registration Link) and, on the
-     summit where the next one is announced, {announced, announcedBy, announceAt}. The current summit is
-     the latest one whose first day has come (before any has, the first one); the next summit is the
-     first one after it with a Registration Link and dates. publishUpcoming() writes it into the PUBLIC
-     website agenda feed as the top-level upcoming {id, name, city, venue, dates, first, last, register,
-     announced, announceAt}, and leaves upcoming out when there is none. */
+  /* ---------- Next Summit (CN-047): the Registration Link, on Registration (CN-097) ---------- */
   const MONS=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
   const isoD=(y,m,d)=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
   /* "January 11–14, 2027", "June 30 – July 3, 2027" -> {first, last} (the same reading as summit-hq-data's tools/mymismo-attendees.mjs) */
@@ -33200,9 +33102,11 @@ SessionDay({p:'wk', label:'Workshop', sid:'workshop', dayOff:0, dayName:'Monday'
   const isoOrNull=x=>{ const t=Date.parse(x||''); return isNaN(t)? null : new Date(t).toISOString(); };
   function upcomingOut(){
     const list=summitsInOrder(), cur=currentSummit(list), nx=nextSummit(list); if(!cur||!nx) return null;
-    const a=ST.next[cur.id]||{};
-    return {id:nx.id, name:String(nx.name||''), city:cityOf(nx), venue:String(nx.city||''), dates:String(nx.dates||''),
-      first:nx.d.first, last:nx.d.last, register:String(ST.next[nx.id].register).trim(), announced:isoOrNull(a.announced), announceAt:isoOrNull(a.announceAt)};
+    const out={id:nx.id, name:String(nx.name||''), city:cityOf(nx), venue:String(nx.city||''), dates:String(nx.dates||''),
+      first:nx.d.first, last:nx.d.last, register:String(ST.next[nx.id].register).trim()};
+    /* CN-097: whatever announcement is stored is carried as it is (nothing here changes it any more) until CN-099 is Done */
+    if(CARRY_ANNOUNCE){ const a=ST.next[cur.id]||{}; out.announced=isoOrNull(a.announced); out.announceAt=isoOrNull(a.announceAt); }
+    return out;
   }
   async function loadAddr(){
     if(!ST.db) return; NX.addr=NX.addr||{};
@@ -33224,150 +33128,78 @@ SessionDay({p:'wk', label:'Workshop', sid:'workshop', dayOff:0, dayName:'Monday'
     };
     const p=upChain.then(go,go); upChain=p.catch(()=>{}); return p;
   }
+  /* only the Registration Link changes here; any stored announcement on the record is kept as it is */
   async function saveNext(sid, patch, label){
     if(!sid||!ST.db||!ST.loaded.next||!canEdit()) return false;
     const before=clone(ST.next[sid]||{}), next=Object.assign(clone(before), patch, {at:new Date().toISOString(), by:me()});
     Object.keys(next).forEach(k=>{ if(next[k]===null||next[k]==='') delete next[k]; });
-    ST.undo.push({next:true, sid, data:before}); if(ST.undo.length>40) ST.undo.shift();
-    try{ if(window.__hqUndo){ window.__hqUndo.register('mm', undoMm); window.__hqUndo.record('mm', label); } }catch(e){}
-    ST.next[sid]=next; render();
+    ST.undo.next.push({sid, data:before}); if(ST.undo.next.length>40) ST.undo.next.shift();
+    try{ if(window.__hqUndo){ window.__hqUndo.register('next', undoNext); window.__hqUndo.record('next', label); } }catch(e){}
+    ST.next[sid]=next; renderNext();
     try{
       await ST.db.doc('mymismo-next/'+sid).set(next, {base:before});
       const ok=await publishUpcoming();
-      if(!ok){ ST.msg.next={bad:true, t:'Saved here, but the website agenda feed did not update. Try again in a moment.'}; render(); }
+      if(!ok){ ST.msg.next={bad:true, t:'Saved here, but the website agenda feed did not update. Try again in a moment.'}; renderNext(); }
       return ok;
-    }catch(e){ ST.msg.next={bad:true, t:'That did not save: '+((e&&e.message)||'try again')}; render(); return false; }
+    }catch(e){ ST.msg.next={bad:true, t:'That did not save: '+((e&&e.message)||'try again')}; renderNext(); return false; }
   }
   async function saveReg(){
     const sid=vid(), n=$('mm-nx-reg'); if(!sid||!n) return;
     const v=String(n.value||'').trim(); delete nxDraft[sid];
     if(v===String((ST.next[sid]||{}).register||'')) return;
-    if(v && !regOk(v)){ ST.msg.next={bad:true, t:'The Registration Link must be a full web address starting https:// (for example, the Aptify registration page). Not saved.'}; nxDraft[sid]=v; render(); return; }
+    if(v && !regOk(v)){ ST.msg.next={bad:true, t:'The Registration Link must be a full web address starting https:// (for example, the Aptify registration page). Not saved.'}; nxDraft[sid]=v; renderNext(); return; }
     ST.msg.next={t:'Saving…'};
     if(await saveNext(sid, {register:v}, v? 'entered the Registration Link' : 'cleared the Registration Link'))
       ST.msg.next={t: v? 'Saved.' : 'Cleared. This Summit will not be shown as the next Summit.'};
-    render();
+    renderNext();
   }
-  function localInput(iso){ const t=Date.parse(iso||''); if(isNaN(t)) return ''; const d=new Date(t), p=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes()); }
-  async function saveAnnounceAt(){
-    const sid=vid(), n=$('mm-nx-at'); if(!sid||!n) return;
-    const raw=String(n.value||'').trim(), iso=raw? isoOrNull(raw) : null;   /* the value is this computer's local time */
-    if(raw && !iso){ ST.msg.next={bad:true, t:'That date and time could not be read. Not saved.'}; render(); return; }
-    if((iso||null)===isoOrNull((ST.next[sid]||{}).announceAt)) return;
-    ST.msg.next={t:'Saving…'};
-    if(await saveNext(sid, {announceAt:iso}, iso? 'set Announce At' : 'cleared Announce At'))
-      ST.msg.next={t: iso? 'Saved. If nobody presses Announce Next Summit first, MyMISMO announces it at '+when(iso)+'.' : 'Announce At cleared.'};
-    render();
-  }
-  async function announce(take){
-    const sid=vid(), cur=currentSummit(), up=upcomingOut(); if(!cur||cur.id!==sid) return;
-    if(take){
-      if(!window.confirm('Take back the announcement of '+((up&&up.name)||'the next Summit')+'? MyMISMO stops showing the Next Summit card within a few minutes (unless Announce At has passed).')) return;
-      ST.msg.next={t:'Saving…'};
-      if(await saveNext(sid, {announced:null, announcedBy:null}, 'took back the Next Summit announcement')) ST.msg.next={t:'Taken back.'};
-      render(); return;
-    }
-    if(!up) return;
-    if(!window.confirm('Announce '+up.name+' ('+up.dates+', '+[up.city,up.venue].filter(Boolean).join(', ')+') on MyMISMO now?\n\nThe Next Summit card with Register Now shows in the app within about three minutes.')) return;
-    ST.msg.next={t:'Announcing…'};
-    if(await saveNext(sid, {announced:new Date().toISOString(), announcedBy:me()}, 'announced the next Summit'))
-      ST.msg.next={t:'Announced. MyMISMO shows it within about three minutes (the website agenda updates in about a minute, and open apps check every two minutes).'};
-    render();
-  }
-  function nextCard(sid){
-    const list=summitsInOrder(), v=list.find(x=>x.id===sid)||venue(), cur=currentSummit(list), can=canEdit()&&ST.loaded.next;
+  /* the Next Summit card on Registration (#rg-next), for the Summit picked in the menu */
+  function renderNext(){
+    const root=$('rg-next'); if(!root) return;
+    const a=document.activeElement; if(a && a.id==='mm-nx-reg' && root.contains(a)) return;   /* never redraw over the link being typed */
+    const sid=vid(), list=summitsInOrder(), v=list.find(x=>x.id===sid)||null, can=canEdit()&&ST.loaded.next;
     const mine=ST.next[sid]||{}, reg=nxDraft[sid]!==undefined? nxDraft[sid] : (mine.register||''), m=ST.msg.next;
-    let html='<section class="mm-card" id="mm-next"><h2>Next Summit</h2>'
+    const up=upcomingOut(), cur=currentSummit(list);
+    root.classList.add('mm-box');
+    root.innerHTML='<h2>Next Summit Registration Link</h2>'
       +'<p class="mm-lede">MyMISMO shows a Next Summit card (city, name, dates, venue, days to go and Register Now) once the next Summit is announced, usually during the current Summit&rsquo;s Tuesday General Sessions. The next Summit is the first one after the current Summit with a Registration Link. It goes out with the website agenda, so it is <b>public</b>.</p>'
       +'<div class="mm-row"><div class="mm-form"><label class="mm-l" for="mm-nx-reg">Registration Link <small>for '+esc((v&&v.name)||'this Summit')+'</small></label>'
-      +'<input class="mm-in" id="mm-nx-reg" type="url" maxlength="500" autocomplete="off" spellcheck="false" value="'+esc(reg)+'" placeholder="https://"'+(can?'':' disabled')+'></div></div>';
-    if(cur && cur.id===sid){
-      const up=upcomingOut(), after=list.slice(list.findIndex(x=>x.id===cur.id)+1)[0];
-      html+='<div class="mm-day">Announce the Next Summit</div>';
-      html+= up? '<p class="mm-lede" style="margin:0 0 8px"><b>'+esc(up.name)+'</b>: '+esc(up.dates)+', '+esc([up.city, up.venue].filter(Boolean).join(', '))+'. Register Now opens '+esc(up.register)+'</p>'
-        : '<p class="mm-lede" style="margin:0 0 8px">No next Summit yet: enter the Registration Link on '+esc((after&&after.name)||'the next Summit')+' (pick it in the left menu) first.</p>';
-      html+='<div class="mm-row"><div class="mm-form"><label class="mm-l" for="mm-nx-at">Announce At <small>optional backup, your computer&rsquo;s time: MyMISMO announces it then if nobody presses the button</small></label>'
-        +'<input class="mm-in" id="mm-nx-at" type="datetime-local" value="'+esc(localInput(mine.announceAt))+'"'+(can?'':' disabled')+'></div></div>';
-      html+='<div class="mm-acts">'+(mine.announced
-          ? '<span class="mm-msg ok">Announced '+esc(when(mine.announced))+(mine.announcedBy? ' by '+esc(String(mine.announcedBy).split('@')[0]) : '')+'.</span>'+(can? '<button class="btn ghost" type="button" id="mm-nx-take">Take Back</button>' : '')
-          : '<button class="btn" type="button" id="mm-nx-go"'+(can&&up?'':' disabled')+'>Announce Next Summit</button>'
-            +'<span class="mm-msg">'+(mine.announceAt? 'Not announced yet; MyMISMO announces it at '+esc(when(mine.announceAt))+' if nobody presses the button.' : 'Not announced yet.')+'</span>')
-        +'</div>';
-    } else if(cur){
-      html+='<p class="mm-lede" style="margin:8px 0 0">The Announce Next Summit button is on the current Summit, '+esc(cur.name||cur.id)+'.</p>';
-    }
-    html+='<div class="mm-acts"><span id="mm-nx-msg" class="mm-msg'+(m&&m.bad?' bad':m?' ok':'')+'">'+esc(m? m.t : '')+'</span></div></section>';
-    return html;
+      +'<input class="mm-in" id="mm-nx-reg" type="url" maxlength="500" autocomplete="off" spellcheck="false" value="'+esc(reg)+'" placeholder="https://"'+(can?'':' disabled')+'></div></div>'
+      +'<div class="mm-acts"><span id="mm-nx-msg" class="mm-msg'+(m&&m.bad?' bad':m?' ok':'')+'">'+esc(m? m.t : '')+'</span></div>'
+      +'<p class="mm-foot" id="mm-nx-now">'+(up
+          ? 'Going out now as the next Summit: <b>'+esc(up.name)+'</b>, '+esc(up.dates)+', '+esc([up.city, up.venue].filter(Boolean).join(', '))+'.'
+          : 'No next Summit going out yet: enter the Registration Link on the Summit after '+esc((cur&&cur.name)||'the current one')+' (pick it in the left menu).')
+        +' Announcing it in MyMISMO (Announce Now, Announce At, Take Back) is on MISMO Media&rsquo;s MyMISMO page.</p>';
+  }
+  function wireNext(){
+    const root=$('rg-next'); if(!root || root._wired) return; root._wired=true;
+    root.addEventListener('input',e=>{ if(e.target.id==='mm-nx-reg') nxDraft[vid()]=e.target.value; });
+    root.addEventListener('change',e=>{ if(e.target.id==='mm-nx-reg') saveReg(); });
+    root.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.id==='mm-nx-reg'){ e.preventDefault(); e.target.blur(); } });
   }
 
-  /* ---------- the page ---------- */
-  function tiles(sid){
-    if(!(REP.on && REP.sid===sid)) return '';
-    const n=openReports().length;
-    return '<div class="mm-strip"><div class="mm-tile'+(n?' mm-warn':'')+'" id="mm-rep-tile"><b>'+n+'</b><span>Open Reports</span></div></div>';
-  }
-  function render(){
-    const root=$('mm-root'); if(!root) return;
-    const page=$('app-mm'); if(page && page.hidden) return;
-    const a=document.activeElement, keep=a&&root.contains(a)&&a.id? {id:a.id, s:a.selectionStart, e:a.selectionEnd} : null;
-    const sid=vid(), v=venue();
-    const t=$('mm-title'); if(t) t.textContent=((v&&v.name)? v.name+': ' : '')+'MyMISMO';
-    if(!sid){ root.innerHTML='<p class="mm-lede">Pick a Summit in the left menu.</p>'; return; }
-    root.innerHTML=tiles(sid)+reportsCard(sid)+wifiCard(sid)+nextCard(sid)
-      +'<p class="mm-foot" id="mm-moved">Alerts to attendees&rsquo; phones and presentation slides are in MISMO Media now (its MyMISMO page). Reports come in through the save relay. See Help, How the Systems Connect.</p>';
-    if(keep){ const n=$(keep.id); if(n){ n.focus(); try{ if(keep.s!=null) n.setSelectionRange(keep.s,keep.e); }catch(e){} } }
-  }
-  function wire(){
-    const root=$('mm-root'); if(!root || root._wired) return; root._wired=true;
-    root.addEventListener('input',e=>{
-      const id=e.target.id;
-      const wk=e.target.getAttribute && e.target.getAttribute('data-wf');
-      if(wk){ const sid=vid(); (wfDraft[sid]=wfDraft[sid]||{})[wk]=e.target.value; }
-      if(id==='mm-nx-reg') nxDraft[vid()]=e.target.value;
-      const rn=e.target.getAttribute && e.target.getAttribute('data-repnote');
-      if(rn){ REP.note[rn]=e.target.value; if(REP.msg && REP.msg.id===rn && REP.msg.bad){ REP.msg=null; const m=e.target.parentNode.querySelector('.mm-msg'); if(m) m.remove(); } }
-    });
-    root.addEventListener('change',e=>{
-      if(e.target.getAttribute && e.target.getAttribute('data-wf')) saveWifi();
-      if(e.target.id==='mm-nx-reg') saveReg();
-      if(e.target.id==='mm-nx-at') saveAnnounceAt();
-    });
-    root.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.getAttribute && (e.target.getAttribute('data-wf') || e.target.id==='mm-nx-reg')){ e.preventDefault(); e.target.blur(); } });
-    root.addEventListener('click',e=>{
-      if(e.target.closest('#mm-nx-go')){ announce(false); return; }
-      if(e.target.closest('#mm-nx-take')){ announce(true); return; }
-      const rc=e.target.closest('[data-repclose]'), ro=e.target.closest('[data-repopen]');
-      if(rc){ setReport(rc.dataset.repclose, 'closed'); return; }
-      if(ro){ setReport(ro.dataset.repopen, 'open'); return; }
-    });
-  }
   async function init(){
     try{ ST.db=window.claude&&window.claude.use? await window.claude.use('db') : null; }catch(e){ ST.db=null; }
     if(!ST.db) return;
-    wire();
+    wireNext();
     ST.db.collection('mymismo-wifi').onSnapshot(qs=>{
       const next={}; qs.forEach(d=>{ if(d.exists) next[d.id]=d.data(); });
-      ST.wifi=next; ST.loaded.wifi=true;
-      /* never redraw over a Wi-Fi box someone is typing in */
-      const a=document.activeElement; if(!(a && a.getAttribute && a.getAttribute('data-wf'))) render();
+      ST.wifi=next; ST.loaded.wifi=true; wifiChanged();   /* the Resume redraws its section (never over a box being typed in) */
     }, ()=>{});
-    /* CN-047: the Registration Links and the announcement; the feed's upcoming follows them (and the
-       summit list, names and dates on the Schedule) whoever changed them */
+    /* CN-047: the Registration Links; the feed's upcoming follows them (and the summit list, names
+       and dates on the Schedule) whoever changed them */
     ST.db.collection('mymismo-next').onSnapshot(qs=>{
       const next={}; qs.forEach(d=>{ if(d.exists) next[d.id]=d.data(); });
-      ST.next=next; ST.loaded.next=true; publishUpcoming();
-      const a=document.activeElement; if(!(a && (a.id==='mm-nx-reg' || a.id==='mm-nx-at'))) render();
+      ST.next=next; ST.loaded.next=true; publishUpcoming(); renderNext();
     }, ()=>{});
-    let upT=null; window.addEventListener('hq:schedule',()=>{ clearTimeout(upT); upT=setTimeout(()=>{ NX.addr={}; publishUpcoming(); }, 3000); });
-    const p=$('venue-pick'); if(p) p.addEventListener('change',()=>{ ST.msg={}; REP.msg=null; REP.note={}; paintBadge(); render(); loadReports(true).then(render); });
-    window.addEventListener('hq:schedule',()=>render());
-    window.addEventListener('hq:tab',e=>{ if(e.detail==='mm'){ render(); loadReports(false).then(render); } });
-    /* the count on the menu button: on opening, then every five minutes */
-    setTimeout(()=>loadReports(true).then(render), 2500);
-    setInterval(()=>{ if(!document.hidden) loadReports(true).then(render); }, 5*60000);
+    let upT=null; window.addEventListener('hq:schedule',()=>{ clearTimeout(upT); upT=setTimeout(()=>{ NX.addr={}; publishUpcoming(); renderNext(); }, 3000); });
+    const p=$('venue-pick'); if(p) p.addEventListener('change',()=>{ ST.msg={}; renderNext(); });
+    window.addEventListener('hq:schedule',()=>renderNext());
+    window.addEventListener('hq:tab',e=>{ if(e.detail==='reg') renderNext(); });
+    renderNext();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
-  window.__mymismo={render, publishWifi, saveWifi, publishUpcoming, upcoming:upcomingOut, summitDates, state:ST, SENDERS, reports:()=>loadReports(true).then(r=>{ render(); return r; }), rep:REP};
+  window.__mymismo={wifiBox, wifiOn, renderNext, publishWifi, saveWifi, publishUpcoming, upcoming:upcomingOut, summitDates, state:ST, CARRY_ANNOUNCE};
 })();
 </script>
 

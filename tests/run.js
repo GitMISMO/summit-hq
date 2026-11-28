@@ -93,7 +93,7 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
   await check('Every tab opens without errors', async () => {
     const s = await open(opts());
     const broken = [];
-    for (const tab of ['ros', 'grid', 'gs', 'wk', 'people', 'reg', 'specs', 'resume', 'trunk', 'help', 'mm']) {
+    for (const tab of ['ros', 'grid', 'gs', 'wk', 'people', 'reg', 'specs', 'resume', 'trunk', 'help']) {
       const before = s.errs.length;
       await s.page.evaluate(t => window.__hqGo(t), tab);
       await s.page.waitForTimeout(1500);
@@ -1228,8 +1228,13 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
-  /* 32. MyMISMO alerts and slides moved to MISMO Media (CN-065, Nov 27, 2026): the page has no alert or
-     slides parts, never calls the alert routes, never writes the slides feed, and leaves what was kept alone */
+  /* 32. MyMISMO alerts and slides moved to MISMO Media (CN-065, Nov 27, 2026): no alert or slides parts
+     anywhere, the alert routes never called, the slides feed never written, and what was kept left alone */
+  const openWifi = async s => {
+    await s.page.evaluate(() => window.__hqGo('resume')); await s.page.waitForTimeout(1500);
+    if (!(await s.page.$('#hq-pane #mm-wf-network'))) await s.page.evaluate(() => window.__pane.open('rz:wifi'));
+    await s.page.waitForTimeout(600);
+  };
   await check('MyMISMO: alerts and slides are gone from the page, the old records kept', async () => {
     const calls = [];
     const alerts = { docs: { 'mymismo-alerts/nola': { list: [{ id: 'Aold', title: 'Room Change', body: 'Moved.', session: '', at: '2026-10-30T15:00:00.000Z', by: 'jcritchley@mismo.org', sent: 2, failed: 0 }] } } };
@@ -1237,15 +1242,12 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     const s = await open(opts({ store: { 'mymismo-alerts': JSON.parse(JSON.stringify(alerts)), 'mymismo-slides': JSON.parse(JSON.stringify(slides)) },
       mymismo: async r => { calls.push(r.request().url()); return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }); } }));
     await s.page.evaluate(() => { window.confirm = () => true; });
-    await s.page.click('.hq nav button[data-hq="mm"]'); await s.page.waitForTimeout(2500);
-    for (const sel of ['#mm-alert', '#mm-sent', '#mm-send', '#mm-slides', 'input[data-up]', '#app-mm .mm-phone'])
-      expect(!(await s.page.$(sel)), sel + ' is still on the MyMISMO page');
-    expect(await s.page.$('#mm-wifi') && await s.page.$('#mm-next'), 'the Summit Wi-Fi or Next Summit box went missing');
-    const txt = await s.page.textContent('#app-mm');
-    expect(/MISMO Media/.test(txt) && !/Alerts and Slides/.test(txt), 'the page does not say alerts and slides are in MISMO Media: ' + txt.slice(0, 300));
+    await openWifi(s);
+    for (const sel of ['#mm-alert', '#mm-sent', '#mm-send', '#mm-slides', 'input[data-up]', '.mm-phone'])
+      expect(!(await s.page.$(sel)), sel + ' is still on the page');
     const api = await s.page.evaluate(() => Object.keys(window.__mymismo));
     expect(!api.includes('publish') && !api.includes('ready') && !api.includes('draft'), 'the alert or slides code is still there: ' + api.join());
-    /* a change on the page (the Wi-Fi) does not bring the slides feed back */
+    /* a change (the Wi-Fi) does not bring the slides feed back */
     await s.page.fill('#mm-wf-network', 'MISMO Summit'); await s.page.$eval('#mm-wf-network', n => n.dispatchEvent(new Event('change', { bubbles: true }))); await s.page.waitForTimeout(2500);
     expect(!s.puts.includes('feed-mymismo-slides') && !('feed-mymismo-slides' in s.store), 'the slides feed was written');
     expect(!calls.some(u => /\/mymismo\/push\//.test(u)), 'the alert routes were called: ' + calls.join(' '));
@@ -1254,63 +1256,38 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
-  /* 33. MyMISMO attendee reports (CN-040, Nov 25, 2026; relay request 15) */
-  await check('MyMISMO: attendee reports show once the route answers, and Close sends a note', async () => {
-    let on = false; const posts = [], gets = [];
-    const reports = [
-      { id: 'RPb2', about: 'a2', aboutName: 'Pat Example', byName: 'Lee Sample', reason: 'harassment', note: 'Rude messages.', at: Date.UTC(2026, 10, 1, 15), status: 'open', action: '' },
-      { id: 'RPa1', about: 'a3', aboutName: 'Sam Test', byName: 'Lee Sample', reason: 'spam', note: '', at: Date.UTC(2026, 9, 30, 15), status: 'closed', action: 'Spoke with them.' }
-    ];
-    const s = await open(opts({ mymismo: async r => {
-      const u = r.request().url(), m = r.request().method();
-      if (u.includes('/mymismo/staff/reports')) {
-        if (!on) return r.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"NOT_FOUND"}' });
-        if (m === 'GET') { gets.push({ u, auth: r.request().headers()['authorization'] }); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ reports }) }); }
-        const b = JSON.parse(r.request().postData() || '{}'); posts.push({ b, auth: r.request().headers()['authorization'] });
-        const x = reports.find(y => y.id === b.id); x.status = b.status === 'open' ? 'open' : 'closed'; x.action = b.action;
-        return r.fulfill({ contentType: 'application/json', body: '{"ok":true}' });
-      }
-      return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
-    } }));
-    await s.page.click('.hq nav button[data-hq="mm"]'); await s.page.waitForTimeout(1500);
-    /* not a sender: never asked, never shown */
-    await s.page.evaluate(() => window.__mymismo.reports());
-    expect(!(await s.page.$('#mm-reports')) && gets.length === 0, 'reports were read or shown for someone who is not a sender');
-    await s.page.evaluate(() => { window.__mymismo.SENDERS.push('tester@example.org'); });
-    /* a sender, but the route is not there yet: hidden */
-    await s.page.evaluate(() => window.__mymismo.reports());
-    expect(!(await s.page.$('#mm-reports')) && !(await s.page.$('#mm-rep-tile')) && await s.page.$eval('#mm-rep-n', b => b.hidden), 'the reports panel showed before the route answered');
-    on = true;
-    await s.page.evaluate(() => window.__mymismo.reports()); await s.page.waitForTimeout(300);
-    expect(await s.page.$('#mm-reports'), 'the reports panel did not show once the route answered');
-    expect(/summit=nola/.test(gets[gets.length - 1].u) && gets[gets.length - 1].auth === 'Bearer t', 'the reports were not read for the summit with the sign-in: ' + JSON.stringify(gets));
-    const txt = await s.page.textContent('#mm-reports');
-    expect(/Pat Example/.test(txt) && /Lee Sample/.test(txt) && /Harassment/.test(txt) && /Rude messages/.test(txt) && /Spoke with them/.test(txt), 'a report is missing who, by whom, reason or note: ' + txt);
-    expect(await s.page.$eval('#mm-rep-n', b => !b.hidden && b.textContent === '1'), 'the menu does not show 1 open report');
-    expect(/1\s*Open Reports/.test(await s.page.textContent('#mm-rep-tile')), 'the Open Reports figure is not 1');
-    /* Close needs a note */
-    await s.page.click('[data-repclose="RPb2"]'); await s.page.waitForTimeout(300);
-    expect(posts.length === 0 && /short note/.test(await s.page.textContent('#mm-reports')), 'a report closed with no note of what was done');
-    await s.page.fill('#mm-rn-RPb2', 'Removed them from the directory.');
-    await s.page.click('[data-repclose="RPb2"]'); await s.page.waitForTimeout(800);
-    expect(posts.length === 1 && JSON.stringify(posts[0].b) === JSON.stringify({ summit: 'nola', id: 'RPb2', status: 'closed', action: 'Removed them from the directory.' }) && posts[0].auth === 'Bearer t', 'Close did not POST {summit, id, status, action} with the sign-in: ' + JSON.stringify(posts));
-    expect(await s.page.$eval('#mm-rep-n', b => b.hidden) && /0\s*Open Reports/.test(await s.page.textContent('#mm-rep-tile')), 'the open count did not drop to 0');
-    /* Undo reopens it; Reopen keeps the note */
-    await s.page.evaluate(() => window.__hqUndo.undo()); await s.page.waitForTimeout(1000);
-    expect(posts.length === 2 && posts[1].b.status === 'open' && reports[0].status === 'open', 'Undo did not reopen the report: ' + JSON.stringify(posts));
-    await s.page.click('[data-repopen="RPa1"]'); await s.page.waitForTimeout(800);
-    expect(posts.length === 3 && posts[2].b.status === 'open' && posts[2].b.action === 'Spoke with them.', 'Reopen did not keep the note: ' + JSON.stringify(posts[2]));
-    expect(await s.page.$eval('#mm-rep-n', b => b.textContent === '2'), 'the menu count is not 2 after reopening');
+  /* 33. No MyMISMO page (CN-097, Nov 28, 2026): the menu item, its count and the Open Reports tile are gone,
+     the reports route is never called, the Summit Wi-Fi is a section of the Resume and the Registration
+     Link is on Registration, and what the page kept is left as it was */
+  await check('MyMISMO: no MyMISMO page; Wi-Fi on the Resume, Registration Link on Registration', async () => {
+    const calls = [];
+    const s = await open(opts({ mymismo: async r => { calls.push(r.request().url()); return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' }); } }));
+    for (const sel of ['.hq nav button[data-hq="mm"]', '#app-mm', '#mm-rep-n', '#mm-rep-tile', '#mm-reports', '#mm-nx-go', '#mm-nx-at', '#mm-nx-take'])
+      expect(!(await s.page.$(sel)), sel + ' is still on the page');
+    const nav = await s.page.textContent('.hq nav');
+    expect(!/MyMISMO/.test(nav), 'the left menu still says MyMISMO');
+    const api = await s.page.evaluate(() => Object.keys(window.__mymismo));
+    expect(!api.includes('reports') && !api.includes('SENDERS') && !api.includes('rep'), 'the attendee reports code is still there: ' + api.join());
+    await s.page.evaluate(() => window.__hqGo('mm')); await s.page.waitForTimeout(500);
+    expect(await s.page.evaluate(() => !document.getElementById('app-ros').hidden), 'an old link to the MyMISMO page did not land on the Run of Show');
+    await s.page.evaluate(() => window.__hqGo('resume')); await s.page.waitForTimeout(2000);
+    expect(await s.page.$('#rz-sec-wifi'), 'the Resume has no Summit Wi-Fi section');
+    expect(/Not Set/.test(await s.page.textContent('#rz-sec-wifi')), 'the Summit Wi-Fi card does not say Not Set before a network is entered');
+    await s.page.evaluate(() => window.__hqGo('reg')); await s.page.waitForTimeout(1500);
+    expect(await s.page.$('#rg-next #mm-nx-reg'), 'Registration has no Registration Link box');
+    expect(/MISMO Media/.test(await s.page.textContent('#rg-next')), 'the Registration Link card does not say announcing is in MISMO Media');
+    await s.page.waitForTimeout(2500);
+    expect(!calls.length, 'MyMISMO routes were called: ' + calls.join(' '));
     noErrors(s.errs); await s.close();
   });
 
-  /* 34. Summit Wi-Fi (CN-044, Nov 25, 2026): the box on the MyMISMO page reaches the public website agenda
+  /* 34. Summit Wi-Fi (CN-044, Nov 25, 2026; on the Resume since CN-097): it reaches the public website agenda
      feed as summits.<id>.wifi {network, password, sponsor, note}, only once a network is entered */
   await check('MyMISMO: the Summit Wi-Fi reaches the website agenda once a network is entered', async () => {
     const s = await open(opts());
     const feed = () => (((s.store['feed-website-agenda'] || {}).doc || {}).summits || {});
-    await s.page.click('.hq nav button[data-hq="mm"]'); await s.page.waitForTimeout(2000);
-    expect(await s.page.$('#mm-wifi'), 'the Summit Wi-Fi box is not on the MyMISMO page');
+    await openWifi(s);
+    expect(await s.page.$('#mm-wifi'), 'the Summit Wi-Fi box does not open from the Resume');
     const put = async (k, v) => { await s.page.fill('#mm-wf-' + k, v); await s.page.$eval('#mm-wf-' + k, n => n.dispatchEvent(new Event('change', { bubbles: true }))); await s.page.waitForTimeout(1200); };
     /* a sponsor with no network publishes nothing */
     await put('sponsor', 'Factual Data');
@@ -1323,78 +1300,78 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     let w = (feed().nola || {}).wifi;
     expect(w && JSON.stringify(w) === JSON.stringify({ network: 'MISMO Summit', password: 'sample-pass-1', sponsor: 'Factual Data', note: 'Accept the terms on the page that opens' }), 'the feed does not carry wifi {network, password, sponsor, note}: ' + JSON.stringify(w));
     expect(feed().nola.name && feed().nola.dates, 'a summit carrying only Wi-Fi has no name or dates');
+    await s.page.evaluate(() => document.activeElement && document.activeElement.blur()); await s.page.waitForTimeout(800);
+    expect(/On MyMISMO/.test(await s.page.textContent('#rz-sec-wifi')), 'the Summit Wi-Fi card does not say On MyMISMO');
     /* the General Sessions writer keeps it */
     await s.page.evaluate(() => window.__hqGo('grid')); await s.page.waitForTimeout(2000);
     await s.page.click('#grid-web'); await s.page.waitForTimeout(5000);
     expect(feed().nola && feed().nola.grid && (feed().nola.wifi || {}).network === 'MISMO Summit', 'switching the week on lost the Wi-Fi');
     await s.page.click('#grid-web'); await s.page.waitForTimeout(5000);
     expect(feed().nola && !feed().nola.grid && (feed().nola.wifi || {}).network === 'MISMO Summit', 'switching the week off took the Wi-Fi (or the summit) off');
-    /* clearing the network takes wifi out; Undo puts it back */
-    await s.page.click('.hq nav button[data-hq="mm"]'); await s.page.waitForTimeout(1000);
+    /* clearing the network takes wifi out; Undo (from another page) goes to the Resume and puts it back */
+    await openWifi(s);
     await put('network', '');
     expect(!feed().nola, 'clearing the network did not take the Wi-Fi off: ' + JSON.stringify(feed().nola || {}).slice(0, 200));
-    await s.page.evaluate(() => window.__hqUndo.undo()); await s.page.waitForTimeout(2000);
+    await s.page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await s.page.evaluate(() => window.__hqGo('ros')); await s.page.waitForTimeout(800);
+    await s.page.evaluate(() => window.__hqUndo.undo()); await s.page.waitForTimeout(2500);
     w = (feed().nola || {}).wifi;
     expect(w && w.network === 'MISMO Summit' && w.password === 'sample-pass-1', 'Undo did not bring the Wi-Fi back: ' + JSON.stringify(w));
+    expect(await s.page.evaluate(() => !document.getElementById('app-resume').hidden), 'Undo did not go to the Resume');
+    await openWifi(s);
     expect(await s.page.$eval('#mm-wf-network', n => n.value) === 'MISMO Summit', 'the box does not show the network again after Undo');
     noErrors(s.errs); await s.close();
   });
 
-  /* 35. Next Summit (CN-047, Nov 26, 2026): each summit's Registration Link, and on the current summit the
-     Announce Next Summit button and Announce At, reach the public website agenda feed as the top-level
-     upcoming. Tried on the summit after Winter 2027 (Spring, Salt Lake City); nothing real is pressed. */
+  /* 35. Next Summit (CN-047, Nov 26, 2026; on Registration since CN-097): each summit's Registration Link
+     reaches the public website agenda feed as the top-level upcoming. The announcement is MISMO Media's
+     now (CN-098): whatever announced/announceAt is stored is carried as it is until CN-099 is Done.
+     Tried on the summit after Winter 2027 (Spring, Salt Lake City). */
   await check('MyMISMO: the Next Summit reaches the website agenda as upcoming', async () => {
-    const s = await open(opts());
-    s.page.on('dialog', d => d.accept());
+    const kept = { register: 'https://example.org/register/winter-2027', announced: '2027-01-12T16:40:00.000Z', announcedBy: 'jcritchley@mismo.org', announceAt: '2027-01-12T17:30:00.000Z', at: '2026-10-30T15:00:00.000Z', by: 'jcritchley@mismo.org' };
+    const s = await open(opts({ store: { 'mymismo-next': { docs: { 'mymismo-next/nola': JSON.parse(JSON.stringify(kept)) } } } }));
     const doc = () => ((s.store['feed-website-agenda'] || {}).doc || {});
     const pick = v => s.page.evaluate(v => { const p = document.getElementById('venue-pick'); p.value = v; p.dispatchEvent(new Event('change', { bubbles: true })); }, v);
     const put = async (id, v) => { await s.page.fill(id, v); await s.page.$eval(id, n => n.dispatchEvent(new Event('change', { bubbles: true }))); await s.page.waitForTimeout(1500); };
     /* the dates are read the same way as summit-hq-data's attendee list */
     const dd = await s.page.evaluate(() => [window.__mymismo.summitDates('June 7–10, 2027'), window.__mymismo.summitDates('June 30 – July 3, 2027'), window.__mymismo.summitDates('TBD')]);
     expect(JSON.stringify(dd) === JSON.stringify([{ first: '2027-06-07', last: '2027-06-10' }, { first: '2027-06-30', last: '2027-07-03' }, null]), 'summit dates read wrong: ' + JSON.stringify(dd));
-    await s.page.click('.hq nav button[data-hq="mm"]'); await s.page.waitForTimeout(2000);
-    expect(await s.page.$('#mm-next'), 'the Next Summit box is not on the MyMISMO page');
-    /* Winter 2027 is the current summit: the button is there, but with no link on Spring there is nothing to announce */
-    expect(await s.page.$eval('#mm-nx-go', b => b.disabled), 'Announce Next Summit can be pressed with no next summit');
-    expect(!('upcoming' in doc()), 'upcoming was published with no Registration Link: ' + JSON.stringify(doc().upcoming));
+    await s.page.evaluate(() => window.__hqGo('reg')); await s.page.waitForTimeout(2000);
+    expect(await s.page.$('#rg-next #mm-nx-reg'), 'the Registration Link box is not on Registration');
+    expect(!(await s.page.$('#mm-nx-go')) && !(await s.page.$('#mm-nx-at')) && !(await s.page.$('#mm-nx-take')), 'Announce Next Summit, Announce At or Take Back is still here');
+    expect(!('upcoming' in doc()), 'upcoming was published with no Registration Link on the next summit: ' + JSON.stringify(doc().upcoming));
     await pick('slc'); await s.page.waitForTimeout(800);
-    expect(!(await s.page.$('#mm-nx-go')), 'the Announce button shows on a summit that is not the current one');
     await put('#mm-nx-reg', 'www.example.org/spring');
     expect(!('upcoming' in doc()) && !((((s.store['mymismo-next'] || {}).docs || {})['mymismo-next/slc']) || {}).register, 'a link without https:// was saved or published');
     await put('#mm-nx-reg', 'https://example.org/register/spring-2027');
     let u = doc().upcoming;
     const want = { id: 'slc', name: '2027 Spring Summit', city: 'Salt Lake City', venue: 'Salt Lake Marriott Downtown at City Creek', dates: 'June 7–10, 2027',
-      first: '2027-06-07', last: '2027-06-10', register: 'https://example.org/register/spring-2027', announced: null, announceAt: null };
-    expect(JSON.stringify(u) === JSON.stringify(want), 'upcoming is not as the notice says:\n' + JSON.stringify(u));
+      first: '2027-06-07', last: '2027-06-10', register: 'https://example.org/register/spring-2027', announced: kept.announced, announceAt: kept.announceAt };
+    expect(JSON.stringify(u) === JSON.stringify(want), 'upcoming is not as the notice says (the stored announcement carried as it is):\n' + JSON.stringify(u));
     expect(!(doc().summits || {}).slc, 'the next summit was added to summits before its agenda');
-    /* Announce At on the current summit, then the button */
-    await pick('nola'); await s.page.waitForTimeout(800);
-    await put('#mm-nx-at', '2027-01-12T10:30');
-    const at = await s.page.evaluate(() => new Date('2027-01-12T10:30').toISOString());
-    u = doc().upcoming;
-    expect(u && u.announceAt === at && u.announced === null, 'Announce At did not reach upcoming: ' + JSON.stringify(u));
-    expect(await s.page.$eval('#mm-nx-go', b => !b.disabled), 'Announce Next Summit cannot be pressed once Spring has a link');
-    await s.page.click('#mm-nx-go'); await s.page.waitForTimeout(1500);
-    u = doc().upcoming;
-    expect(u && /^\d{4}-\d\d-\d\dT/.test(u.announced || '') && u.announceAt === at && u.id === 'slc', 'pressing the button did not set announced: ' + JSON.stringify(u));
-    expect(s.puts.includes('feed-website-agenda'), 'the press did not rewrite the website agenda file (which starts the Website Agenda Kick)');
+    expect(/2027 Spring Summit/.test(await s.page.textContent('#rg-next')), 'the card does not say which Summit is going out');
+    expect(s.puts.includes('feed-website-agenda'), 'the link did not rewrite the website agenda file (which starts the Website Agenda Kick)');
+    /* the stored announcement is an archive: never changed here */
+    expect(JSON.stringify(s.store['mymismo-next'].docs['mymismo-next/nola']) === JSON.stringify(kept), 'the stored announcement was changed: ' + JSON.stringify(s.store['mymismo-next'].docs['mymismo-next/nola']));
     /* the other writers keep it */
+    await openWifi(s); await pick('nola'); await s.page.waitForTimeout(1500); await openWifi(s);
     await put('#mm-wf-network', 'MISMO Summit');
-    expect(doc().upcoming && doc().upcoming.announced === u.announced && (doc().summits.nola || {}).wifi, 'the Wi-Fi writer dropped upcoming: ' + JSON.stringify(doc()).slice(0, 300));
+    expect(doc().upcoming && doc().upcoming.id === 'slc' && (doc().summits.nola || {}).wifi, 'the Wi-Fi writer dropped upcoming: ' + JSON.stringify(doc()).slice(0, 300));
+    await s.page.evaluate(() => document.activeElement && document.activeElement.blur());
     await s.page.evaluate(() => window.__hqGo('grid')); await s.page.waitForTimeout(2000);
     await s.page.click('#grid-web'); await s.page.waitForTimeout(5000);
     expect((doc().summits.nola || {}).grid && doc().upcoming && doc().upcoming.id === 'slc', 'switching the week on dropped upcoming');
     await s.page.click('#grid-web'); await s.page.waitForTimeout(5000);
     expect(doc().upcoming && doc().upcoming.id === 'slc', 'switching the week off dropped upcoming');
-    /* Take Back, Undo, and clearing the link */
-    await s.page.click('.hq nav button[data-hq="mm"]'); await s.page.waitForTimeout(1000);
-    await s.page.click('#mm-nx-take'); await s.page.waitForTimeout(1500);
-    expect(doc().upcoming && doc().upcoming.announced === null && doc().upcoming.announceAt === at, 'Take Back did not clear announced: ' + JSON.stringify(doc().upcoming));
-    await s.page.evaluate(() => window.__hqUndo.undo()); await s.page.waitForTimeout(2000);
-    expect(doc().upcoming && doc().upcoming.announced === u.announced, 'Undo did not bring the announcement back: ' + JSON.stringify(doc().upcoming));
-    await pick('slc'); await s.page.waitForTimeout(800);
+    /* clearing the link takes upcoming out; Undo (from another page) goes to Registration and puts it back */
+    await s.page.evaluate(() => window.__hqGo('reg')); await pick('slc'); await s.page.waitForTimeout(800);
     await put('#mm-nx-reg', '');
     expect(!('upcoming' in doc()) && (doc().summits.nola || {}).wifi, 'clearing the link did not take upcoming out (or took the summit with it): ' + JSON.stringify(doc()).slice(0, 300));
+    await s.page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await s.page.evaluate(() => window.__hqGo('ros')); await s.page.waitForTimeout(800);
+    await s.page.evaluate(() => window.__hqUndo.undo()); await s.page.waitForTimeout(2500);
+    expect(doc().upcoming && doc().upcoming.register === 'https://example.org/register/spring-2027', 'Undo did not bring the link back: ' + JSON.stringify(doc().upcoming));
+    expect(await s.page.evaluate(() => !document.getElementById('app-reg').hidden), 'Undo did not go to Registration');
     noErrors(s.errs); await s.close();
   });
 
