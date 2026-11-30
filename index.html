@@ -110,8 +110,11 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
    Saves made within a moment of each other go out as one commit.
 
    Seeing other people's changes: the relay has no push, so open files are
-   re-read every 30 seconds while the page is in use (every 2 minutes after ten
-   idle minutes, not at all while the tab is hidden).
+   re-read on a timer (CN-117, Nov 29, 2026): the busy files the page in front of you
+   shows every 2 minutes (3 after ten idle minutes), everything else every 15 minutes,
+   nothing while the tab is hidden, and one catch-up read of whatever fell due when it
+   shows again. GitHub's hourly limit (HTTP 429 / RATE_LIMITED) pauses every relay call
+   for 5 minutes or to its reset time; saves wait on the page and go out after.
 
    Sign-in is the shared resources.mismo.org sign-in (/assets/session.js).
    ========================================================================== */
@@ -121,7 +124,11 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
 
   var RELAY_URL = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
   var PROJECT = 'summit-hq';
-  var POLL_MS = 30000, IDLE_POLL_MS = 120000, IDLE_AFTER = 10 * 60000, COOL_POLL_MS = 180000;
+  /* CN-117 (Nov 29, 2026): every app shares the relay's one GitHub account and its 5,000 calls
+     an hour, and on Nov 23 it ran out. Busy files are re-read every 2 minutes (3 when the tab
+     has been idle), everything else every 15; nothing while the tab is hidden. */
+  var POLL_MS = 120000, IDLE_POLL_MS = 180000, IDLE_AFTER = 10 * 60000, COOL_POLL_MS = 15 * 60000;
+  var LIMIT_PAUSE_MS = 5 * 60000;   /* a rate-limit answer pauses every relay call this long, or to its reset time */
   /* the files people change all day are re-read often; the rest (the sponsor copy, issued
      versions, the Trunk) every few minutes, to keep within the relay's shared GitHub budget */
   function hot(name) { return name === 'ros' || name === 'schedule' || name === 'resume' || /^people-/.test(name); }
@@ -350,10 +357,69 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
   }
 
   /* ---------- talking to the relay ---------- */
-  var status = { offline: false, lastError: '' };
+  var status = { offline: false, lastError: '', limitedUntil: 0 };
+
+  /* ---------- GitHub's hourly limit (CN-117) ----------
+     A rate-limit answer from the relay (HTTP 429, error RATE_LIMITED, or a message saying
+     "rate limit exceeded", which is how GitHub's own refusal comes through) pauses every call
+     this page makes to the relay for 5 minutes, or until the reset time the answer gives. Reads
+     wait it out quietly; a save stays queued on the page and goes out once the pause ends
+     (see flush), never taken back. The other relay readers in the page (Member 360, Leadership
+     HQ, the Sponsorship Portal) go through fetch, so they are paused here too. */
+  function isLimit(httpStatus, b) {
+    return httpStatus === 429 || !!(b && (b.error === 'RATE_LIMITED' || b.code === 'RATE_LIMITED' ||
+      /rate limit exceeded/i.test(String(b.message || '') + ' ' + String(b.error || ''))));
+  }
+  function limited() { return Math.max(0, status.limitedUntil - now()); }
+  var limitTimer = null;
+  function noteLimit(headers, b) {
+    var until = 0, n;
+    var ra = headers && headers.get && headers.get('Retry-After');
+    if (b && b.resetAt) { n = typeof b.resetAt === 'number' ? (b.resetAt < 1e12 ? b.resetAt * 1000 : b.resetAt) : Date.parse(b.resetAt); if (n) until = n; }
+    else if (b && typeof b.reset === 'number') until = b.reset < 1e12 ? b.reset * 1000 : b.reset;
+    else if (b && typeof b.retryAfter === 'number') until = now() + b.retryAfter * 1000;
+    else if (ra && !isNaN(Number(ra))) until = now() + Number(ra) * 1000;
+    else if (headers && headers.get && (n = Number(headers.get('X-RateLimit-Reset')))) until = n * 1000;
+    /* a reset time that is already past, or more than an hour off, is not believed */
+    if (!(until > now() + 1000) || until > now() + 65 * 60000) until = now() + LIMIT_PAUSE_MS;
+    var first = !limited();
+    status.limitedUntil = Math.max(status.limitedUntil, until);
+    if (first) {
+      status.problems = (status.problems || []).concat([{ at: new Date().toISOString(), code: 'RATE_LIMITED', lost: false,
+        msg: 'GitHub’s hourly limit: relay calls paused until ' + new Date(status.limitedUntil).toLocaleTimeString() }]).slice(-20);
+      try { if (window.__hqErr) window.__hqErr('rate-limited', 'GitHub hourly limit reached: relay calls paused until ' + new Date(status.limitedUntil).toISOString(), ''); } catch (x) {}
+    }
+    clearTimeout(limitTimer);
+    limitTimer = setTimeout(afterLimit, limited() + 500 + Math.random() * 4000);
+  }
+  /* the pause is over: one catch-up read of what is due, and everything waiting is sent */
+  function afterLimit() {
+    if (limited()) { limitTimer = setTimeout(afterLimit, limited() + 500); return; }
+    limitTimer = null;
+    Object.keys(F).forEach(function (k) { var f = F[k]; if (f.pending.length && !f.waitingSignIn) schedule(f, 0); });
+    poll(false);
+  }
+  function limitErr() { var e = err('RATE_LIMITED', 'Waiting out GitHub’s hourly limit', 429); e.limited = true; return e; }
+  (function () {
+    var real = window.fetch; if (!real) return;
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (String(url).indexOf(RELAY_URL) !== 0) return real.apply(this, arguments);
+      var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+      if (method === 'GET' && limited())
+        return Promise.resolve(new Response(JSON.stringify({ error: 'RATE_LIMITED', message: 'Waiting out GitHub’s hourly limit' }),
+          { status: 429, headers: { 'Content-Type': 'application/json' } }));
+      return real.apply(this, arguments).then(function (r) {
+        if (r.ok) return r;
+        return r.clone().json().catch(function () { return null; }).then(function (b) { if (isLimit(r.status, b)) noteLimit(r.headers, b); return r; });
+      });
+    };
+  })();
+
   function net(method, name, body) {
     var rs = RS(), tok = rs && rs.token();
     if (!tok) return Promise.reject(err('SIGNED_OUT', 'Not signed in', 401));
+    if (limited()) return Promise.reject(limitErr());
     var headers = { 'Authorization': 'Bearer ' + tok };
     if (body) headers['Content-Type'] = 'application/json';
     return fetch(RELAY_URL + '/' + PROJECT + '/data/' + encodeURIComponent(name), {
@@ -364,6 +430,7 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
         if (r.ok) return b;
         var e = err((b && b.error) || ('HTTP_' + r.status), b && b.message, r.status);
         e.gh = (b && typeof b.status === 'number') ? b.status : 0;   /* what GitHub itself answered */
+        if (isLimit(r.status, b)) { e.code = 'RATE_LIMITED'; e.limited = true; if (!limited()) noteLimit(r.headers, b); }
         if (r.status === 401 && rs) { needSignIn(); }
         throw e;
       });
@@ -554,6 +621,13 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
       });
     };
     attempt().catch(function (e) {
+      /* CN-117: GitHub's hourly limit. The change stays on the page, queued, and goes out
+         when the pause ends (afterLimit); never taken back, never lost. */
+      if (e && (e.limited || e.code === 'RATE_LIMITED')) {
+        if (!limited()) noteLimit(null, null);
+        waitingLimit();
+        return;
+      }
       /* a 502 from the relay with TOKEN or GITHUB is a setup problem, not a blip: say so at once
          rather than retrying quietly forever */
       var transient = e && (e.code === 'OFFLINE' || e.status === 401 || e.code === 'SIGNED_OUT' ||
@@ -572,7 +646,7 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
       problem(e, true);
     }).then(function () {
       f.flushing = false;
-      if (f.pending.length && !f.waitingSignIn) schedule(f, FLUSH_MS);
+      if (f.pending.length && !f.waitingSignIn && !limited()) schedule(f, FLUSH_MS);
     });
   }
   /* the week's placements keep what is saved unless the person saving may move them */
@@ -815,7 +889,8 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
   }
   function poll(force) {
     if (!ready || !(RS() && RS().token())) return;
-    if (!force && document.visibilityState === 'hidden') return;
+    if (limited()) return;                                   /* CN-117: waiting out GitHub's hourly limit */
+    if (document.visibilityState === 'hidden') return;       /* nothing while the tab is hidden */
     var idle = now() - lastActive > IDLE_AFTER;
     Object.keys(F).forEach(function (k) {
       var f = F[k];
@@ -827,10 +902,11 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
     });
   }
   setInterval(function () { poll(false); }, 5000);
-  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(true); });
+  /* CN-117: shown again, one catch-up read of whatever fell due while it was hidden */
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') poll(false); });
   /* a page just opened: bring its own files up to date straight away */
   (function () { var seen = ''; setInterval(function () { var p = onPage(); if (p && p !== seen) { var first = !seen; seen = p;
-    if (!first) Object.keys(F).forEach(function (k) { if (hotNow(k)) { var f = F[k]; if (f.loaded && !f.flushing && !f.pending.length && !f.loading && hasListener(f) && now() - (f.polledAt || f.loadedAt) > 10000) { f.polledAt = now(); load(f).catch(function () {}); } } }); } }, 1000); })();
+    if (!first && !limited() && !document.hidden) Object.keys(F).forEach(function (k) { if (hotNow(k)) { var f = F[k]; if (f.loaded && !f.flushing && !f.pending.length && !f.loading && hasListener(f) && now() - (f.polledAt || f.loadedAt) > POLL_MS) { f.polledAt = now(); load(f).catch(function () {}); } } }); } }, 1000); })();
 
   /* ---------- who is signed in ---------- */
   function me() { var s = RS() && RS().current(); return { name: (s && s.name) || '', email: (s && s.email) || '' }; }
@@ -861,7 +937,8 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
     TOKEN: 'The save relay’s GitHub key was refused. It needs the summit-hq-data repository added to it.',
     GITHUB: 'GitHub refused the save. The save relay’s GitHub key most likely doesn’t include the summit-hq-data repository yet.',
     CONFIG_UNAVAILABLE: 'The save relay can’t read its settings right now.',
-    OFFLINE: 'Summit HQ couldn’t reach the save relay. Check your connection.'
+    OFFLINE: 'Summit HQ couldn’t reach the save relay. Check your connection.',
+    RATE_LIMITED: 'The save relay has used up GitHub’s hourly allowance for every MISMO app. Try again in a few minutes.'
   };
   /* The gate sits UNDER the shared sign-in box (session.js draws it at z-index 9500),
      so pressing Sign In shows that box on top rather than behind this card. */
@@ -966,7 +1043,8 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
     toastEl.textContent = text;
     toastEl.style.background = tone === 'bad' ? 'var(--bad,#A32219)' : 'var(--accent,#0d314c)';
     toastEl.style.color = '#fff'; toastEl.hidden = false;
-    clearTimeout(toastT); toastT = setTimeout(function () { toastEl.hidden = true; }, tone === 'bad' ? 9000 : 4000);
+    clearTimeout(toastT);
+    if (tone !== 'wait') toastT = setTimeout(function () { toastEl.hidden = true; }, tone === 'bad' ? 9000 : 4000);   /* 'wait' stays until the next line */
   }
   var troubled = false;
   function problem(e, lost) {
@@ -984,6 +1062,15 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
     }
     troubled = true;
     toast(e && (e.status === 401 || e.code === 'SIGNED_OUT') ? 'Sign in again to finish saving — nothing is lost.' : 'Not saved yet — trying again. Keep this tab open.', 'bad');
+  }
+  /* CN-117: a quiet line (not the red one) while a save waits out GitHub's hourly limit */
+  var limitToldAt = 0;
+  function waitingLimit() {
+    troubled = true;
+    if (now() - limitToldAt < 60000) return;
+    limitToldAt = now();
+    var mins = Math.max(1, Math.ceil(limited() / 60000));
+    toast('Your change is kept and will save shortly (in about ' + mins + ' minute' + (mins > 1 ? 's' : '') + ') — the save relay hit GitHub’s hourly limit. Keep this tab open.', 'wait');
   }
   function saved() { status.savedAt = new Date().toISOString(); if (troubled && !anyPending()) { troubled = false; toast('All changes saved.'); } }
 
@@ -1003,7 +1090,18 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
        Saves still go one at a time with everything else. */
     raw: { get: function (name) { return net('GET', name); },
       put: function (name, content, sha) { return put(name, { content: content, sha: sha || null }); } },
-    config: { RELAY_URL: RELAY_URL, PROJECT: PROJECT, POLL_MS: POLL_MS, MAX_FILE: MAX_FILE, CHUNK: CHUNK } };
+    /* CN-117: ms left in a GitHub hourly-limit pause (0 when none) */
+    limited: limited,
+    config: { RELAY_URL: RELAY_URL, PROJECT: PROJECT, POLL_MS: POLL_MS, IDLE_POLL_MS: IDLE_POLL_MS, COOL_POLL_MS: COOL_POLL_MS,
+      LIMIT_PAUSE_MS: LIMIT_PAUSE_MS, MAX_FILE: MAX_FILE, CHUNK: CHUNK } };
+  /* CN-117: a timer for the page's other relay reads. fn runs every ms while the tab shows;
+     a turn that falls while it is hidden or during a limit pause runs once when it shows again. */
+  window.__hqEvery = function (ms, fn) {
+    var owed = false;
+    var go = function () { if (document.hidden || limited()) { owed = true; return; } owed = false; try { fn(); } catch (e) { console.error(e); } };
+    setInterval(go, ms);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && owed) setTimeout(go, 1500 + Math.random() * 1500); });
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookSession); else hookSession();
 })();
@@ -7380,7 +7478,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
   <div class="hp-body">
   <div class="hp-lede">
     <p><b>Summit HQ is the MISMO team&rsquo;s one place to plan each Summit.</b> It holds the task list and deadlines, the week&rsquo;s schedule room by room, what the hotel sets up, the hotel resume, every speaker and sponsor and where they are in the process, Tuesday&rsquo;s General Sessions, and the weekly registration numbers.</p>
-    <p>Open it at <b>resources.mismo.org/summit-hq</b> and sign in with your MISMO resources account. Everything saves on its own as you work, and anyone else who has it open sees your changes within about 30 seconds. A panel that opens on the right has a <b>Save</b> button at the bottom too. New here? Start with <b>Your Part, Person by Person</b> below.</p>
+    <p>Open it at <b>resources.mismo.org/summit-hq</b> and sign in with your MISMO resources account. Everything saves on its own as you work, and anyone else who has it open sees your changes within about 2 minutes (reloading shows them at once). A panel that opens on the right has a <b>Save</b> button at the bottom too. New here? Start with <b>Your Part, Person by Person</b> below.</p>
   </div>
 
   <div class="hp-panel" id="hp-doc">
@@ -7928,7 +8026,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       </ol>
       <p>Two helpers live in the <code>lib</code> folder beside <code>index.html</code> and load only when they are used: <code>docx.js</code> writes the resume as a Word file, and <code>pdfjs-lib.js</code> with <code>pdfjs-worker.js</code> read a hotel contract PDF in Add A Summit. Leave that folder in place; without it those two buttons stop working.</p>
       <p>Each part of Summit HQ waits until its own information has loaded before it saves anything, so a slow connection can never write a blank copy over real work. If a save is tried too early it says <b>Still loading</b>; try again a moment later.</p>
-      <p><b>Automatic checks.</b> Every upload to GitHub runs Summit HQ&rsquo;s checks (the <code>tests</code> folder) before it goes live: every tab opens, saving and merging work, each summit keeps its own details, Past Summits, the Board and Team emails, System Health, and files sent in from outside can never run inside the page. If any check fails, the change does not go live, GitHub emails whoever uploaded, and the repository&rsquo;s <b>Actions</b> tab says which one. In an emergency only, a change can go live without the checks: <b>Actions &rarr; Summit HQ Checks and Publish &rarr; Run workflow</b>, tick <b>Skip the checks</b>.</p>
+      <p><b>Automatic checks.</b> Every upload to GitHub runs Summit HQ&rsquo;s checks (the <code>tests</code> folder) before it goes live: every tab opens, saving and merging work, a save that hits GitHub&rsquo;s hourly limit waits and goes out after, each summit keeps its own details, Past Summits, the Board and Team emails, System Health, and files sent in from outside can never run inside the page. If any check fails, the change does not go live, GitHub emails whoever uploaded, and the repository&rsquo;s <b>Actions</b> tab says which one. In an emergency only, a change can go live without the checks: <b>Actions &rarr; Summit HQ Checks and Publish &rarr; Run workflow</b>, tick <b>Skip the checks</b>.</p>
       <p>Never put names, emails, contracts or other private details in the page; they belong in the saved information, which only arrives after sign-in. If a change breaks the page, open <code>index.html</code>&rsquo;s history on GitHub and put the previous version back the same way.</p>
     </div>
   </details>
@@ -7940,9 +8038,10 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <thead><tr><th>What You See</th><th>What to Do</th></tr></thead>
         <tbody>
           <tr><td>A red bar across the top, or a red dot on <b>System Health</b></td><td>Press <b>Details</b>. It names what stopped: a flow (open that flow in Power Automate, check its run history, resubmit a failed run and sign in any connection showing an error; turn it back on if it was turned off), saving (keep the tab open; tell Perry if it does not clear) or storage (tell Perry before the file is full). <b>Copy Report</b> copies everything it found, ready to paste into an email.</td></tr>
+          <tr><td>A line says your change will save shortly</td><td>Every MISMO app saves through one save relay, which shares one GitHub allowance an hour. When it runs out, Summit HQ waits about 5 minutes (or until GitHub says it resets) and then saves. Your change stays on the page and is not lost: keep the tab open until the line says All changes saved. <b>System Health</b> shows when it will try again.</td></tr>
           <tr><td>Something looks broken but there is no red bar</td><td>Open <b>System Health</b>. <b>Team Error Log</b> lists the errors anyone&rsquo;s Summit HQ has hit in the last 7 days, with who and which tab, so the problem can be found without asking around.</td></tr>
           <tr><td>The page keeps asking you to sign in, or shows nothing</td><td>Sign out and back in. If it still will not open, ask Perry to check your Summit HQ access.</td></tr>
-          <tr><td>Your change does not show for someone else</td><td>Wait 30 seconds and have them reload. If the page says a save failed, reload and make the change again. If saves keep failing, the save relay may be down: tell Perry.</td></tr>
+          <tr><td>Your change does not show for someone else</td><td>Wait 2 minutes, or have them reload. If the page says a save failed, reload and make the change again. If saves keep failing, the save relay may be down: tell Perry.</td></tr>
           <tr><td>The portal stamp says changes are not copied, for more than a day</td><td>Open the <b>Sponsorship Team Emails</b> flow in Power Automate and check its run history. Resubmit a failed run; if its connections show an error, sign them in again.</td></tr>
           <tr><td>A food or break sponsor is missing from Hotel Specs</td><td>In the Sponsorship Portal, check the sponsorship is approved and has its day set. Sponsorships with no day are listed in the note on Hotel Specs.</td></tr>
           <tr><td>A speaker was not on Bernie&rsquo;s morning list</td><td>Check the speaker is on this Summit in People and not already marked Registered (registered speakers drop off). Then open <b>Summit HQ - New Speakers to Register</b> in Power Automate and look at the morning&rsquo;s run. It only runs on weekdays.</td></tr>
@@ -27365,7 +27464,7 @@ function setBoardEmail(id,e){
   const r=JSON.parse(JSON.stringify(boardList())), m=r.find(b=>b.i===id); if(!m) return;
   m.e=String(e||'').trim(); setBoard({roster:r},'a Board member\u2019s email'); renderSoon();
 }
-setTimeout(loadElectionsBoard,4000); setInterval(loadElectionsBoard,30*60000);
+setTimeout(loadElectionsBoard,4000); window.__hqEvery(30*60000,loadElectionsBoard);
 try{ const vp=document.getElementById('venue-pick'); if(vp) vp.addEventListener('change',()=>setTimeout(syncBoardRoster,800)); }catch(e){}
 /* Notify Bernie: Summit HQ cannot send mail, so it writes the list to feeds/board-notify
    and the "Summit HQ - Board Members to Register" flow emails it to him. The flow looks
@@ -28154,7 +28253,7 @@ async function siCheck(force){
   if(!ST.db || SI.busy || !ST.ready || !ST.collsRead || !ST.collsRead.has('people')) return;
   const nowMs=Date.now();
   const full = force || nowMs-SI.full>6*60*60*1000;
-  if(!full && nowMs-SI.at<4*60*1000) return;
+  if(!full && nowMs-SI.at<15*60*1000) return;
   SI.busy=true; SI.at=nowMs; if(full) SI.full=nowMs;
   let n=0;
   try{
@@ -28436,7 +28535,7 @@ function remSyncSoon(){ clearTimeout(remT); remT=setTimeout(remSync,4000); }
 async function remSync(){
   if(!ST.db || remBusy || !ST.collsRead || !ST.collsRead.has('people') || !ST.collsRead.has('speaker-email')) return;
   try{ if(window.ResourcesSession && window.ResourcesSession.canEdit && !window.ResourcesSession.canEdit()) return; }catch(e){}
-  remBusy=true;
+  remBusy=true; ST.remAt=Date.now();
   try{
     const v=venueNow(); await seResume();
     /* the speaker email itself, sent on its own once a speaker is in a session */
@@ -28506,6 +28605,12 @@ function autoState(p){
   return {k:'due', due, t: Date.now()>=due? 'Going out now' : 'Goes out on its own at '+hm(due)};
 }
 let autoBusy=false;
+/* CN-117: true when a speaker email is due to go now (no relay reads), so the minute timer
+   only runs the follow-up sync (which reads two feeds) when there is something to send */
+function autoDueNow(){
+  try{ if(autoBusy || !autoOn() || !seDoc().autoSince) return false;
+    return seMailable().some(p=>{ const a=autoState(p); return a && a.k==='due' && Date.now()>=a.due; }); }catch(e){ return false; }
+}
 async function autoSend(){
   if(autoBusy || !autoOn()) return;
   if(!seDoc().autoSince){ seSave({autoSince:new Date().toISOString()},'automatic speaker emails on'); return; }
@@ -30734,10 +30839,15 @@ function init(){
         render();
         try{ window.dispatchEvent(new Event('hq:people')); }catch(e){}
         /* Amy, 2026-11-03: answers from the bio and headshot form */
-        if(!SI.first){ SI.first=true; setTimeout(()=>siCheck(true),1500); setInterval(()=>siCheck(),60000);
+        /* CN-117: answers are looked for every 15 minutes while the tab shows (siCheck), the
+           follow-up sync every 15 minutes or when a speaker email is due */
+        if(!SI.first){ SI.first=true; setTimeout(()=>siCheck(true),1500); window.__hqEvery(60000,()=>siCheck());
           /* the follow-ups the flow has sent, so each speaker shows how many and when */
           const remLoad=async()=>{ try{ const s=await ST.db.doc('feeds/speaker-reminders-sent').get(); ST.remSent=(s.exists&&s.data())||{ids:[]}; render(); }catch(e){} remSyncSoon(); };
-          setTimeout(remLoad,2500); setInterval(remLoad,10*60*1000); setInterval(()=>{ try{ remSyncSoon(); }catch(e){} },60000); }
+          setTimeout(remLoad,2500); window.__hqEvery(15*60*1000,remLoad);
+          setInterval(()=>{ try{ const lim=window.__hqRelay&&window.__hqRelay.limited&&window.__hqRelay.limited();
+            const since=Date.now()-(ST.remAt||0);
+            if(!lim && ((since>=2*60000 && autoDueNow()) || (!document.hidden && since>=15*60000))) remSyncSoon(); }catch(e){} },60000); }
       },()=>{ render(); });
     }catch(e){ render(); }
   })();
@@ -31436,7 +31546,7 @@ window.__desk={
   window.addEventListener('hq:portal', ()=>{ check(true); });
   document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible') check(false); });
   setInterval(paint, 60000);
-  setInterval(()=>check(true), 30*60000);
+  window.__hqEvery(30*60000, ()=>check(true));
   const go=()=>{ paint(); setTimeout(()=>check(true), 3000); };
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', go); else go();
   setTimeout(paint, 1500);
@@ -34532,7 +34642,7 @@ html :is(#app-ros,#app-grid,#hqx) .drawer.rl > footer{padding:11px 22px;backgrou
     S.db.doc('feeds/champion-answers').onSnapshot(s=>{ S.answers=s.exists?s.data():null; soon(); }, ()=>{});
     S.db.doc('feeds/registration-pull').onSnapshot(s=>{ S.pull=s.exists?s.data():null; soon(); }, ()=>{});
     const vp=$('venue-pick'); if(vp) vp.addEventListener('change',()=>setTimeout(render,50));
-    setInterval(sync, 30*60000);
+    window.__hqEvery(30*60000, sync);
   }
   window.__champions={sync:()=>sync(), build, rows:rowsOf, registrants, m360:()=>S.m360, reset:()=>{ S.m360=null; }, render:()=>render()};
   const go=()=>{ if(window.ResourcesSession && window.ResourcesSession.current && !window.ResourcesSession.current()){
@@ -34675,7 +34785,7 @@ function bernieHome(){
 
 /* ---------- the Sponsorship Portal's records, read with the viewer's own sign-in ---------- */
 async function loadApps(force){
-  if(!force && S.apps && Date.now()-S.appsAt<5*60000) return S.apps;
+  if(!force && S.apps && Date.now()-S.appsAt<15*60000) return S.apps;
   const tk=window.ResourcesSession&&window.ResourcesSession.token&&window.ResourcesSession.token(); if(!tk) return S.apps;
   try{ const r=await fetch(RELAY+'/sponsorship/data/applications',{cache:'no-store',headers:{Authorization:'Bearer '+tk}});
     if(r.status===401||r.status===403){ S.appsErr='The Sponsorship Portal could not be read with this sign-in (it needs Sponsorship Portal access).'; return S.apps; }
@@ -35032,7 +35142,7 @@ async function start(){
   window.addEventListener('hq:champions',()=>paint(false));
   const vp=$('venue-pick'); if(vp) vp.addEventListener('change',()=>setTimeout(()=>paint(true),80));
   setInterval(()=>paint(false), 2500);
-  setInterval(()=>{ if(!$('app-desk').hidden) loadApps(false).then(()=>paint(false)); }, 5*60000);
+  window.__hqEvery(15*60000, ()=>{ if(!$('app-desk').hidden) loadApps(false).then(()=>paint(false)); });
   if(!$('app-desk').hidden){ placeChamp('desk'); await loadApps(false); paint(true); }
 }
 window.__deskView={paint:()=>paint(true), entries:()=>S.ent, apps:()=>S.apps, loadApps:f=>loadApps(f), refresh:()=>{ chrome(); paint(true); }, sendCode, state:a=>sponState(a)};
@@ -35244,7 +35354,7 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
 (function(){
   "use strict";
   const MT='America/Denver', LOG='feeds/health-log', KEEP_DAYS=30, LOG_MAX=150;
-  const MIN=60*1000, CHECK_EVERY=5*MIN;
+  const MIN=60*1000, CHECK_EVERY=15*MIN;   /* CN-117: it reads a dozen feeds, so every 15 minutes */
   const R=()=>window.__hqRelay;
   let db=null, last=null, btn=null, dot=null, bar=null, running=null, modal=null, started=false;
   const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -35283,6 +35393,8 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     const age=oldest? Math.round((Date.now()-oldest)/MIN) : 0;
     if(lost.length) return row('save','Saving','bad', lost.length+' change'+(lost.length>1?'s were':' was')+' refused today and taken back. Make '+(lost.length>1?'them':'it')+' again; if it keeps happening, tell Perry.',
       lost.slice(-3).map(p=>when(p.at)+': '+(p.code||'error')+(p.msg? ' ('+p.msg+')':'')));
+    const lim=r.limited? r.limited() : 0;
+    if(lim) return row('save','Saving','warn','The save relay hit GitHub\u2019s hourly limit (shared by every MISMO app). Summit HQ is waiting it out until '+when(new Date(Date.now()+lim).toISOString())+(n? '; '+n+' change'+(n>1?'s are':' is')+' kept here and will save then.' : '; nothing is lost.'));
     if(n && age>=5) return row('save','Saving','bad', n+' change'+(n>1?'s have':' has')+' been waiting '+age+' minutes to save. Keep this tab open; if it does not clear, the save relay may be down (tell Perry).');
     if(st.offline) return row('save','Saving','warn','Cannot reach the save relay right now. Changes wait here and save when it is back.');
     if(retry.length) return row('save','Saving','warn','A save had to be tried again in the last hour'+(n? '; '+n+' still waiting.' : ', and went through.'), retry.slice(-2).map(p=>when(p.at)+': '+(p.code||'error')));
@@ -35505,7 +35617,7 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     if(started) return; started=true;
     placeBtn();
     setTimeout(run, 20*1000);
-    setInterval(()=>{ if(!document.hidden) run(); }, CHECK_EVERY);
+    window.__hqEvery(CHECK_EVERY, run);
     setInterval(placeBtn, 4000);
     if((window.__hqErrs||[]).length) shipSoon();
   }

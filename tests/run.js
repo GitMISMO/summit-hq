@@ -1375,6 +1375,61 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* CN-117 (Nov 29, 2026): every app shares the relay's GitHub allowance. Busy files are re-read
+        every 2 minutes or more (3 idle), the rest every 15; nothing while the tab is hidden, one
+        catch-up read when it shows; a rate-limit answer pauses relay calls for 5 minutes, and a
+        save that hit it stays on the page and goes out after, never taken back */
+  await check('GitHub\'s hourly limit: reads slow down and pause, a save waits and goes out after (CN-117)', async () => {
+    let refuse = 0, gets = 0; const names = [];
+    const s = await open(opts({ relay: (r, name, method) => {
+      if (method === 'GET') { gets++; names.push(name); return false; }
+      if (refuse > 0) { refuse--; return r.fulfill({ status: 429, contentType: 'application/json',
+        body: JSON.stringify({ error: 'RATE_LIMITED', message: 'API rate limit exceeded for the relay' }) }).then(() => true); }
+      return false; } }));
+    const page = s.page;
+    const cfg = await page.evaluate(() => window.__hqRelay.config);
+    expect(cfg.POLL_MS >= 120000 && cfg.IDLE_POLL_MS >= 180000 && cfg.COOL_POLL_MS >= 15 * 60000 && cfg.LIMIT_PAUSE_MS === 5 * 60000,
+      'read timings are too frequent: ' + JSON.stringify(cfg));
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    expect(!/setInterval\(\s*(?:\(\)\s*=>\s*)?(?:siCheck|remLoad|loadElectionsBoard|sync|run)\b/.test(html), 'a relay reader still runs on a bare timer instead of __hqEvery');
+    /* once the page has settled (its first reads done), hidden: no reads at all; shown again: one catch-up read */
+    await page.clock.runFor(90 * 1000); await page.waitForTimeout(2000);
+    await page.evaluate(() => { window.__fakeHidden = true;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => !!window.__fakeHidden });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => window.__fakeHidden ? 'hidden' : 'visible' });
+      document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(500); let g0 = gets;
+    await page.clock.runFor(5 * 60000); await page.waitForTimeout(1500);
+    expect(gets === g0, (gets - g0) + ' relay reads were made while the tab was hidden: ' + names.slice(g0).join(', '));
+    await page.evaluate(() => { window.__fakeHidden = false; document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(2000);
+    expect(gets > g0, 'showing the tab again did not catch up');
+    /* a forced 429 on a save */
+    refuse = 1;
+    await page.evaluate(async () => { const db = await window.claude.use('db');
+      db.doc('tasks/zz-limit').set({ task: 'Limit Task', owner: 'Test Person', status: 'Not Started', scope: 'This Summit Only' }).catch(() => { window.__limitRejected = true; }); });
+    await page.waitForTimeout(2500);
+    const mid = await page.evaluate(() => { const t = document.getElementById('hq-savestate'), R = window.__hqRelay;
+      const d = R.files.ros && R.files.ros.view; return { limited: R.limited(), pending: R.pending(), toast: t && !t.hidden ? t.textContent : '',
+        shown: !!(R.files.ros.pending || []).some(op => op.path === 'tasks/zz-limit'), rejected: !!window.__limitRejected }; });
+    expect(!s.store.ros.docs['tasks/zz-limit'], 'the refused save was stored anyway');
+    expect(mid.limited > 4 * 60000 && mid.limited <= 5 * 60000, 'the relay was not paused for 5 minutes: ' + mid.limited);
+    expect(mid.pending && mid.shown && !mid.rejected, 'the change was not kept on the page: ' + JSON.stringify(mid));
+    expect(/save shortly/.test(mid.toast) && !/taken back/.test(mid.toast), 'the quiet line did not say it will save shortly: ' + mid.toast);
+    const health = await page.evaluate(() => { const r = window.__hqRelay; return r.limited() > 0; });
+    expect(health, 'the pause ended too soon');
+    /* during the pause: no relay calls at all */
+    g0 = gets; const p0 = s.puts.length;
+    await page.clock.runFor(4 * 60000); await page.waitForTimeout(1500);
+    expect(gets === g0 && s.puts.length === p0, 'relay calls were made during the pause: ' + names.slice(g0).join(', ') + ', ' + (s.puts.length - p0) + ' saves');
+    /* after it: the save goes out on its own */
+    await page.clock.runFor(70 * 1000); await page.waitForTimeout(3000);
+    expect(s.store.ros.docs['tasks/zz-limit'] && s.store.ros.docs['tasks/zz-limit'].task === 'Limit Task', 'the kept change was not saved after the pause');
+    const end = await page.evaluate(() => { const t = document.getElementById('hq-savestate'); return { pending: window.__hqRelay.pending(), toast: t ? t.textContent : '' }; });
+    expect(!end.pending && /All changes saved/.test(end.toast), 'after the pause: ' + JSON.stringify(end));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');

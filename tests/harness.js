@@ -40,6 +40,8 @@ async function open(opts = {}) {
       /* like the real relay: each file has a version, and a save made from an older version
          is refused (409) so the page reloads it and merges */
       const name = decodeURIComponent((u.split('/data/')[1] || '').split('?')[0]);
+      /* a check can answer a relay call itself first (CN-117: a forced 429): it returns true once it has */
+      if (opts.relay && await opts.relay(r, name, r.request().method())) return;
       if (r.request().method() === 'GET')
         return r.fulfill({ contentType: 'application/json', body: JSON.stringify(store[name] ? { data: store[name], sha: shas[name] || 's0' } : { data: null }) });
       let body = {}; try { body = JSON.parse(r.request().postData() || '{}'); } catch (e) {}
