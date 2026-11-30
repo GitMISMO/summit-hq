@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-11-30
+
+- Background problems now show on System Health instead of pop-ups (CN-120, approved by Jonna Nov 30, 2026). The red bar across the top of the page (for example "Speaker Reminders Flow: 1 follow-up was due and not sent ... may be off or failing") is gone, and so are the Member 360 and Sponsorship Portal read problems in the Champion Codes and Registration Desk notes and the "new changes, not copied yet" warning on the left-menu portal stamp. Each is now a Problem or Warning line on System Health with what is wrong, since when and what fixes it; the portal copy is a Warning once changes have waited an hour. Only Jonna sees the System Health dot; everyone can still open it. Save messages stay, worded calmly, and no longer name the save relay or GitHub.
+
 ## 2026-11-29
 
 - Saves wait out GitHub's hourly limit instead of failing (CN-117, approved by Jonna Nov 29, 2026). Every MISMO app saves through one save relay with one GitHub allowance an hour, and on Nov 23 it ran out. Summit HQ now reads far less: the busy files on the page in front of you (Run of Show, Schedule, Resume, People) every 2 minutes (3 when idle), everything else every 15 minutes (System Health, speaker form answers and follow-ups, the Desk's sponsor list), nothing while the tab is hidden, and one catch-up read when you come back. If GitHub's limit is hit anyway, Summit HQ stops asking for 5 minutes (or until GitHub says it resets), keeps your change on the page with a quiet line saying it will save shortly, and saves it then; nothing is taken back. Others now see your changes within about 2 minutes (reloading shows them at once). Help and System Health say so.

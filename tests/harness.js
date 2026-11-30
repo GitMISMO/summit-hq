@@ -7,7 +7,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const NOW = '2026-11-01T14:00:00';
 
-const SESSION = `window.ResourcesSession={current:()=>({email:'tester@example.org',name:'Test Person'}),
+const SESSION = (email = 'tester@example.org') => `window.ResourcesSession={current:()=>({email:'${email}',name:'Test Person'}),
   token:()=>'t',canEdit:()=>true,role:()=>'admin',requireAccess:()=>Promise.resolve(),signIn:()=>Promise.resolve(),
   onChange:()=>{},require:()=>Promise.resolve(),ready:Promise.resolve()};`;
 
@@ -28,7 +28,7 @@ async function open(opts = {}) {
       return r.fulfill({ body: fs.readFileSync(path.join(ROOT, 'lib', f)), contentType: 'text/javascript' });
     }
     if (u.startsWith('http://hq.test/summit-hq/')) return r.fulfill({ body: fs.readFileSync(file), contentType: 'text/html' });
-    if (u.includes('/assets/session.js')) return r.fulfill({ contentType: 'application/javascript', body: SESSION });
+    if (u.includes('/assets/session.js')) return r.fulfill({ contentType: 'application/javascript', body: SESSION(opts.email) });
     if (u.includes('/assets/back.js')) return r.fulfill({ contentType: 'application/javascript', body: await backJs() });
     /* MyMISMO's routes on the relay (CN-037): a check passes its own stand-in; otherwise they
        answer 404, as the relay does until MyMISMO alerts are switched on */

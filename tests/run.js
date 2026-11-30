@@ -224,9 +224,20 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     h = await t.page.evaluate(async () => (await window.__hqHealth.run()).rows.reduce((o, r) => (o[r.key] = r.level, o), {}));
     expect(h.sem === 'bad', 'a stuck speaker email was not flagged');
     expect(h.rem === 'bad', 'a missed reminder was not flagged');
-    const bar = await t.page.evaluate(() => { const b = document.getElementById('hh-bar'); return b && !b.hidden ? b.innerText : ''; });
-    expect(/Speaker Emails Flow/.test(bar), 'the warning bar did not show');
+    /* CN-120: no bar across the page and no dot for staff; the problem says since when */
+    const seen = await t.page.evaluate(() => { const d = document.querySelector('#hh-btn .hh-dot');
+      return { bar: !!document.getElementById('hh-bar'), dot: d ? (d.hidden ? '' : d.className) : 'none',
+        sem: (window.__hqHealth.last().rows.find(r => r.key === 'sem') || {}).since || '', rem: (window.__hqHealth.last().rows.find(r => r.key === 'rem') || {}).since || '' }; });
+    expect(!seen.bar, 'a bar was put across the page for a background problem');
+    expect(seen.dot === '', 'staff (not Jonna) were shown the System Health dot: ' + seen.dot);
+    expect(seen.sem && seen.rem === '2026-10-30', 'a problem did not say since when: ' + JSON.stringify(seen));
     noErrors(t.errs); await t.close();
+    const j = await open(opts({ store, email: 'jcritchley@mismo.org' }));
+    await j.page.evaluate(async () => { await window.__hqHealth.run(); });
+    const jd = await j.page.evaluate(() => { const d = document.querySelector('#hh-btn .hh-dot'); return d && !d.hidden ? d.className : ''; });
+    expect(/\bbad\b/.test(jd), 'Jonna did not see the red System Health dot: ' + jd);
+    expect(!(await j.page.evaluate(() => !!document.getElementById('hh-bar'))), 'a bar was put across the page for Jonna');
+    noErrors(j.errs); await j.close();
     /* New Speakers to Register goes by the flow's 5:43 AM run (Jonna, Nov 25): a speaker added after
        the last weekday run is just waiting; one added before it and never sent is flagged */
     const u = await open(opts({ store: {
@@ -1428,6 +1439,46 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     const end = await page.evaluate(() => { const t = document.getElementById('hq-savestate'); return { pending: window.__hqRelay.pending(), toast: t ? t.textContent : '' }; });
     expect(!end.pending && /All changes saved/.test(end.toast), 'after the pause: ' + JSON.stringify(end));
     noErrors(s.errs); await s.close();
+  });
+
+  /* CN-120 (Nov 30, 2026): background problems go on System Health, never on the page people work in */
+  await check('Background problems show on System Health, not as pop-ups (CN-120)', async () => {
+    let refuse = 0;
+    const s = await open(opts({ relay: async (r, name, method) => {
+      if (/\/member-360\//.test(r.request().url())) { await r.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"BOOM"}' }); return true; }
+      if (refuse && method !== 'GET') { refuse--; await r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'GITHUB', gh: 404, message: 'Not Found' }) }); return true; }
+      return false; } }));
+    const { page } = s;
+    /* something another script reports reaches System Health with what fixes it and since when */
+    await page.evaluate(() => window.__hqBg.set('zz-feed', { title: 'Test Feed', level: 'bad', line: 'The test feed is overdue.', fix: 'Start the test job.' }));
+    let rows = await page.evaluate(async () => (await window.__hqHealth.run()).rows.filter(r => r.bg));
+    const zz = rows.find(r => r.key === 'bg:zz-feed');
+    expect(zz && zz.level === 'bad' && zz.since && zz.fix === 'Start the test job.', 'a reported background problem did not reach System Health: ' + JSON.stringify(rows));
+    await page.evaluate(() => window.__hqHealth.open()); await page.waitForTimeout(800);
+    const panel = await page.evaluate(() => (document.querySelector('#hh-modal') || {}).innerText || '');
+    expect(/Problem/i.test(panel) && /Test Feed/.test(panel) && /What fixes it/i.test(panel) && /Since /.test(panel), 'the System Health line is missing what, since or fix: ' + panel.slice(0, 400));
+    await page.evaluate(() => { document.querySelector('#hh-modal .pst-hd .btn').click(); window.__hqBg.clear('zz-feed'); });
+    expect(!(await page.evaluate(() => window.__hqHealth.last().rows.some(r => r.key === 'bg:zz-feed'))), 'a cleared problem stayed on System Health');
+    /* a save refused by GitHub: the person is told calmly, with no relay, GitHub or key named */
+    refuse = 1;
+    await page.evaluate(async () => { const db = await window.claude.use('db');
+      db.doc('tasks/zz-refused').set({ task: 'Refused Task', owner: 'Test Person', status: 'Not Started', scope: 'This Summit Only' }).catch(() => {}); });
+    await page.waitForTimeout(2500);
+    const t = await page.evaluate(() => { const e = document.getElementById('hq-savestate'); return e ? e.textContent : ''; });
+    expect(/couldn.t be saved/.test(t) && !/relay|GitHub|key|repository|flow|feed|job/i.test(t), 'the save message names the background or is missing: ' + t);
+    /* nothing pops up or sits across the page: no bar, no flow named in a fixed note */
+    const pops = await page.evaluate(() => [...document.querySelectorAll('[role="alert"], #hh-bar')].filter(e => !e.hidden && e.offsetParent).map(e => e.innerText));
+    expect(!pops.length, 'something popped up: ' + pops.join(' | '));
+    /* Member 360 unreadable: Champion Codes says nothing about it; System Health has it */
+    await page.evaluate(() => { location.hash = '#reg'; }); await page.waitForTimeout(3000);
+    const note = await page.evaluate(() => [...document.querySelectorAll('.ch-note')].map(e => e.innerText).join(' '));
+    expect(!/could not be read|Member 360 could/i.test(note), 'Champion Codes still shows a Member 360 read problem: ' + note);
+    const m = await page.evaluate(() => (window.__hqBg.list().find(b => b.key === 'm360-champions') || null));
+    expect(m && m.level === 'warn' && m.since && m.fix, 'the Member 360 read problem did not go to System Health: ' + JSON.stringify(m));
+    /* the left-menu portal stamp never says changes are not copied */
+    const stamp = await page.evaluate(() => (document.getElementById('rail-sync') || {}).innerText || '');
+    expect(!/new changes?, not copied/i.test(stamp), 'the portal stamp still warns: ' + stamp);
+    s.errs.length = 0; await s.close();
   });
 
   await browser.close();

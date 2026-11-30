@@ -1051,26 +1051,27 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
     status.lastError = (e && (e.code || e.message)) || 'error';
     /* System Health keeps the last few, and the team's log gets them */
     status.problems = (status.problems || []).concat([{ at: new Date().toISOString(), code: status.lastError, lost: !!lost,
-      msg: String((e && e.message) || '').slice(0, 200) }]).slice(-20);
+      msg: (e && e.code === 'GITHUB' && e.gh === 404 ? 'GitHub says the save relay’s key can’t see the summit-hq-data repository; it needs adding back to the key’s repository list (Perry)'
+        : e && e.code === 'GITHUB' ? 'GitHub refused the save' + (e.gh ? ': ' + e.gh : '') + (e.message ? ' ' + e.message : '')
+        : String((e && e.message) || '')).slice(0, 200) }]).slice(-20);
     try { if (window.__hqErr) window.__hqErr(lost ? 'save-lost' : 'save-retry', 'Save ' + (lost ? 'refused' : 'delayed') + ': ' + status.lastError + ((e && e.message) ? ' (' + String(e.message).slice(0, 140) + ')' : ''), ''); } catch (x) {}
     if (lost) {
-      var why = (e && (WHY[e.code] || e.message)) || 'relay error';
-      if (e && e.code === 'GITHUB') why = e.gh === 404
-        ? 'GitHub says the save relay’s key can’t see the summit-hq-data repository. It needs adding back to the key’s repository list'
-        : 'GitHub refused the save' + (e.gh ? ': ' + e.gh + (e.message ? ' ' + e.message : '') : (e.message ? ': ' + e.message : ''));
-      toast('A change didn’t save (' + why + '). It has been taken back.', 'bad'); return;
+      /* CN-120 (Nov 30, 2026): the person hears only about their own change, calmly; why it was
+         refused (the relay, GitHub, the key) is on System Health's Saving line for Jonna */
+      toast('That change couldn’t be saved, so it was put back as it was. Please make it again in a moment.', 'bad'); return;
     }
     troubled = true;
-    toast(e && (e.status === 401 || e.code === 'SIGNED_OUT') ? 'Sign in again to finish saving — nothing is lost.' : 'Not saved yet — trying again. Keep this tab open.', 'bad');
+    toast(e && (e.status === 401 || e.code === 'SIGNED_OUT') ? 'Sign in again to finish saving. Nothing is lost.' : 'Your change isn’t saved yet and will try again by itself. Keep this tab open.', 'wait');
   }
-  /* CN-117: a quiet line (not the red one) while a save waits out GitHub's hourly limit */
+  /* CN-117: a quiet line (not the red one) while a save waits out GitHub's hourly limit;
+     CN-120: it never names the relay or GitHub (System Health's Saving line does, for Jonna) */
   var limitToldAt = 0;
   function waitingLimit() {
     troubled = true;
     if (now() - limitToldAt < 60000) return;
     limitToldAt = now();
     var mins = Math.max(1, Math.ceil(limited() / 60000));
-    toast('Your change is kept and will save shortly (in about ' + mins + ' minute' + (mins > 1 ? 's' : '') + ') — the save relay hit GitHub’s hourly limit. Keep this tab open.', 'wait');
+    toast('Your change is kept and will save shortly (in about ' + mins + ' minute' + (mins > 1 ? 's' : '') + '). Keep this tab open.', 'wait');
   }
   function saved() { status.savedAt = new Date().toISOString(); if (troubled && !anyPending()) { troubled = false; toast('All changes saved.'); } }
 
@@ -1102,6 +1103,26 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
     setInterval(go, ms);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && owed) setTimeout(go, 1500 + Math.random() * 1500); });
   };
+
+  /* CN-120 (approved by Jonna Nov 30, 2026): a problem in the background (another system or a
+     file that couldn't be read, a copy that is behind) is never shown on the screens people work
+     in. A script reports it here instead; System Health shows each as a Problem or Warning line
+     with what is wrong, since when and what fixes it, and only Jonna sees its dot.
+       __hqBg.set(key, {title, level:'bad'|'warn', line, fix, since?})   __hqBg.clear(key) */
+  (function () {
+    var items = {};
+    var tell = function () { try { window.dispatchEvent(new CustomEvent('hq:bg')); } catch (e) {} };
+    window.__hqBg = {
+      set: function (key, o) {
+        o = o || {}; var prev = items[key];
+        items[key] = { key: key, title: String(o.title || key), level: o.level === 'bad' ? 'bad' : 'warn', line: String(o.line || ''),
+          fix: String(o.fix || ''), since: o.since || (prev && prev.since) || new Date().toISOString() };
+        if (!prev || prev.line !== items[key].line || prev.level !== items[key].level) tell();
+      },
+      clear: function (key) { if (items[key]) { delete items[key]; tell(); } },
+      list: function () { return Object.keys(items).map(function (k) { return items[k]; }); }
+    };
+  })();
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', hookSession); else hookSession();
 })();
@@ -7493,7 +7514,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li><b>Take over the automatic emails.</b> The Power Automate flows listed under <b>Emails That Send on Their Own</b> run under Jonna&rsquo;s Microsoft account. If that account is closed they stop. Ask IT to add you as a co-owner of each flow (or make you the primary owner), then check each one still runs.</li>
         <li><b>Check the old speaker email is off.</b> Bernie now gets one <b>New Speakers to Register</b> list each weekday morning, straight from People. The older flow <b>MISMO Summit HQ - Heads Up for Bernie</b> emailed him one speaker at a time from the <b>Summit HQ People</b> list in Jonna&rsquo;s OneDrive; it is no longer needed and should be turned off, and that list is no longer used.</li>
         <li><b>Hand over Jonna&rsquo;s tasks.</b> Open <b>Run of Show</b>, then <b>All Tasks</b>, and give each of Jonna&rsquo;s open tasks a new owner.</li>
-        <li><b>Check the Sponsorship Portal stamp</b> at the foot of the left menu. It should say <b>0 new changes</b>. If it has said there are changes waiting for more than a day, see <b>When Something Goes Wrong</b>.</li>
+        <li><b>Check the Sponsorship Portal stamp</b> at the foot of the left menu. It should say <b>Up to date</b>. If it hasn&rsquo;t for a while, System Health says so (Jonna sees its dot); see <b>When Something Goes Wrong</b>.</li>
       </ol>
     </div>
   </details>
@@ -7689,7 +7710,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li><b>The browser&rsquo;s Back button</b> takes you to the last page you were on in the left menu, Help included. If a panel or drawer is open, Back closes it first, one at a time, the way Escape does. Forward goes the other way. Back never undoes a change; that&rsquo;s what Undo is for.</li>
         <li><b>Undo</b> steps back the last change, on any tab, including General Sessions, the Workshop and Champion Codes. It takes you to where the change was. Ctrl+Z (Cmd+Z on a Mac) does the same once you have clicked out of the box you were typing in. It is greyed out when there is nothing to take back.</li>
         <li><b>Backup</b> downloads everything Summit HQ holds as one file, or puts a backup file back.</li>
-        <li><b>System Health</b> shows whether saving, storage and the email flows are working. Its dot is green when all is well, amber for a warning and red when something needs attention; red also puts a bar across the top of the page for everyone.</li>
+        <li><b>System Health</b> shows whether saving, storage, the email flows and what Summit HQ reads from other systems are working. Problems in the background never pop up on the page you are working in; they are listed here instead, each as a <b>Problem</b> or <b>Warning</b> with what is wrong, since when and what fixes it. Only Jonna sees its dot (green when all is well, amber for a warning, red when something needs attention); everyone can open it.</li>
         <li><b>Help</b> is this page.</li>
         <li><b>Sponsorship Portal</b> is the stamp that says when Summit HQ last checked the portal. <b>&#10003; 0 new changes</b> means the two are in step. <b>N new changes, not copied yet</b> means the portal has saved something Summit HQ does not have yet; it normally clears within minutes. <b>Last copy</b> is when the portal&rsquo;s information last arrived. It checks when the page opens and every 30 minutes.</li>
         <li><b>Dark Mode</b> switches the colors. The arrow at the top (or the backslash key) narrows the menu to icons.</li>
@@ -8037,12 +8058,12 @@ textarea,input,select{font-family:var(--ui,inherit)}
       <div class="hp-tblwrap"><table class="hp-tbl">
         <thead><tr><th>What You See</th><th>What to Do</th></tr></thead>
         <tbody>
-          <tr><td>A red bar across the top, or a red dot on <b>System Health</b></td><td>Press <b>Details</b>. It names what stopped: a flow (open that flow in Power Automate, check its run history, resubmit a failed run and sign in any connection showing an error; turn it back on if it was turned off), saving (keep the tab open; tell Perry if it does not clear) or storage (tell Perry before the file is full). <b>Copy Report</b> copies everything it found, ready to paste into an email.</td></tr>
-          <tr><td>A line says your change will save shortly</td><td>Every MISMO app saves through one save relay, which shares one GitHub allowance an hour. When it runs out, Summit HQ waits about 5 minutes (or until GitHub says it resets) and then saves. Your change stays on the page and is not lost: keep the tab open until the line says All changes saved. <b>System Health</b> shows when it will try again.</td></tr>
-          <tr><td>Something looks broken but there is no red bar</td><td>Open <b>System Health</b>. <b>Team Error Log</b> lists the errors anyone&rsquo;s Summit HQ has hit in the last 7 days, with who and which tab, so the problem can be found without asking around.</td></tr>
+          <tr><td>A red or amber dot on <b>System Health</b> (Jonna only)</td><td>Open <b>System Health</b>. Each <b>Problem</b> or <b>Warning</b> says what stopped, since when and what fixes it: a flow (open that flow in Power Automate, check its run history, resubmit a failed run and sign in any connection showing an error; turn it back on if it was turned off), saving (keep the tab open; tell Perry if it does not clear), storage (tell Perry before the file is full), or another system Summit HQ reads (Member 360, the Sponsorship Portal). <b>Copy Report</b> copies everything it found, ready to paste into an email.</td></tr>
+          <tr><td>A line says your change will save shortly, or isn&rsquo;t saved yet</td><td>Summit HQ is waiting a few minutes before it saves (every MISMO app shares one allowance an hour for saving, and Summit HQ waits about 5 minutes, or until it resets). Your change stays on the page and is not lost: keep the tab open until the line says All changes saved. <b>System Health</b> shows when it will try again.</td></tr>
+          <tr><td>Something looks broken</td><td>Open <b>System Health</b>. <b>Team Error Log</b> lists the errors anyone&rsquo;s Summit HQ has hit in the last 7 days, with who and which tab, so the problem can be found without asking around.</td></tr>
           <tr><td>The page keeps asking you to sign in, or shows nothing</td><td>Sign out and back in. If it still will not open, ask Perry to check your Summit HQ access.</td></tr>
           <tr><td>Your change does not show for someone else</td><td>Wait 2 minutes, or have them reload. If the page says a save failed, reload and make the change again. If saves keep failing, the save relay may be down: tell Perry.</td></tr>
-          <tr><td>The portal stamp says changes are not copied, for more than a day</td><td>Open the <b>Sponsorship Team Emails</b> flow in Power Automate and check its run history. Resubmit a failed run; if its connections show an error, sign them in again.</td></tr>
+          <tr><td>System Health warns that the Sponsorship Portal copy is behind</td><td>Open the <b>Sponsorship Team Emails</b> flow in Power Automate and check its run history. Resubmit a failed run; if its connections show an error, sign them in again. (It warns once changes have waited an hour.)</td></tr>
           <tr><td>A food or break sponsor is missing from Hotel Specs</td><td>In the Sponsorship Portal, check the sponsorship is approved and has its day set. Sponsorships with no day are listed in the note on Hotel Specs.</td></tr>
           <tr><td>A speaker was not on Bernie&rsquo;s morning list</td><td>Check the speaker is on this Summit in People and not already marked Registered (registered speakers drop off). Then open <b>Summit HQ - New Speakers to Register</b> in Power Automate and look at the morning&rsquo;s run. It only runs on weekdays.</td></tr>
           <tr><td>Bernie did not get the board email</td><td>It goes 5 to 20 minutes after <b>Notify Bernie</b> is pressed. If it still has not come, check the Summit HQ - Board Members to Register flow&rsquo;s run history.</td></tr>
@@ -31527,20 +31548,30 @@ window.__desk={
     cp.textContent = copied ? 'Last copy '+copied : '';
     if(last){
       t.textContent='Checked '+fmt(last.at, true);
-      if(!last.changes){ st.textContent='\u2713 0 new changes'; st.className='rsy-s ok'; }
-      else { st.textContent=last.changes+' new change'+(last.changes===1?'':'s')+', not copied yet'; st.className='rsy-s behind'; }
-      b.title='Summit HQ checked the Sponsorship Portal at '+fmt(last.at, true)+' and found '
-        +(last.changes ? last.changes+' change'+(last.changes===1?'':'s')+' the copy does not have yet. The flow copies them in when the portal saves; tell Jonna if this lasts more than a day.' : 'nothing new.')
-        +(copied ? ' The portal last reached Summit HQ '+copied+'.' : '');
+      /* CN-120: a copy that is behind is System Health's to say (after an hour), not the left menu's */
+      if(!last.changes){ st.textContent='\u2713 Up to date'; st.className='rsy-s ok'; }
+      else { st.textContent=''; st.className='rsy-s'; }
+      b.title='When Summit HQ last checked the Sponsorship Portal.'+(copied ? ' The portal last reached Summit HQ '+copied+'.' : '');
     } else if(failed || !window.__portalSourceSha){
       t.textContent = copied ? 'Updated '+copied : 'Not copied in yet';
       st.textContent=''; st.className='rsy-s'; cp.textContent='';
       b.title='When the Sponsorship Portal last reached Summit HQ. It is copied in whenever the portal saves.';
     } else { t.textContent='Checking\u2026'; }
   }
+  /* CN-120: changes the copy hasn't had for an hour or more are a Warning on System Health */
+  let behindSince=0;
+  function tellHealth(){
+    if(!window.__hqBg) return;
+    if(!last || !last.changes){ behindSince=0; window.__hqBg.clear('portal-copy'); return; }
+    if(!behindSince) behindSince=Date.now();
+    if(Date.now()-behindSince<60*60000) return;
+    window.__hqBg.set('portal-copy',{title:'Sponsorship Portal Copy',level:'warn', since:new Date(behindSince).toISOString(),
+      line:'The Sponsorship Portal has '+last.changes+' change'+(last.changes===1?'':'s')+' Summit HQ\u2019s copy does not have yet (checked '+fmt(last.at, true)+').',
+      fix:'The Sponsorship Team Emails flow copies the portal in whenever the portal saves: open it in Power Automate, check its run history and resubmit a failed run. Saving any record in the portal starts it again.'});
+  }
   function check(force){
     if(!window.__portalSourceSha){ paint(); return; }
-    window.__portalSourceSha(force).then(r=>{ if(r){ last=r; failed=false; } else if(!last) failed=true; paint(); },
+    window.__portalSourceSha(force).then(r=>{ if(r){ last=r; failed=false; } else if(!last) failed=true; paint(); tellHealth(); },
       ()=>{ if(!last) failed=true; paint(); });
   }
   window.addEventListener('hq:portal', ()=>{ check(true); });
@@ -34184,10 +34215,16 @@ html :is(#app-ros,#app-grid,#hqx) .drawer.rl > footer{padding:11px 22px;backgrou
   async function loadM360(){
     if(S.m360) return S.m360;
     const tk=window.ResourcesSession&&window.ResourcesSession.token&&window.ResourcesSession.token(); if(!tk) return null;
-    const get=async n=>{ for(let a=0;a<3;a++){ try{ const r=await fetch(RELAY+'/member-360/data/'+encodeURIComponent(n),{cache:'no-store',headers:{Authorization:'Bearer '+tk}}); if(r.ok) return r.json(); if(r.status===403||r.status===401) return null; }catch(e){} await new Promise(r=>setTimeout(r,700)); } return null; };
+    let denied=false;
+    const get=async n=>{ for(let a=0;a<3;a++){ try{ const r=await fetch(RELAY+'/member-360/data/'+encodeURIComponent(n),{cache:'no-store',headers:{Authorization:'Bearer '+tk}}); if(r.ok) return r.json(); if(r.status===403||r.status===401){ denied=true; return null; } }catch(e){} await new Promise(r=>setTimeout(r,700)); } return null; };
+    /* CN-120: a read that fails goes to System Health, never onto Champion Codes. Someone without
+       Member 360 access is not a problem: the list fills in when someone with access opens the page. */
+    const bgFail=why=>{ S.m360Err=why; if(window.__hqBg) window.__hqBg.set('m360-champions',{title:'Member 360 Champions',level:'warn',
+      line:'Summit HQ couldn\u2019t read the current Champions from Member 360 ('+why+'), so Champion Codes can\u2019t add new Champions or level changes.',
+      fix:'It tries again each time Summit HQ opens. If it lasts a day, check that Member 360 opens and that its champions file is there (Member 360\u2019s Claude).'}); };
     try{
       const ch=await get('champions'); const items=(ch&&ch.data&&ch.data.items)||null;
-      if(!items){ S.m360Err='Member 360 could not be read (it needs Member 360 access).'; return null; }
+      if(!items){ if(denied){ S.m360Err='no Member 360 access'; if(window.__hqBg) window.__hqBg.clear('m360-champions'); } else bgFail('no answer'); return null; }
       const head=await get('orgsdata'); const c=head&&head.data&&head.data.chunked; let orgs=[];
       if(c&&c.n){ let txt=''; for(let i=0;i<c.n;i++){ const p=await get('orgsdata--'+c.ver+'-'+i); txt+=(p&&p.data&&p.data.s)||''; } try{ orgs=JSON.parse(txt).orgs||[]; }catch(e){ orgs=[]; } }
       const byName=new Map(), byNorm=new Map();
@@ -34202,9 +34239,10 @@ html :is(#app-ros,#app-grid,#hqx) .drawer.rl > footer{padding:11px 22px;backgrou
         const seen=new Set(), to=pick('Primary').concat(pick('Alternate'), mkt).filter(e=>{ const k=e.toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; }).join('; ');
         return {key: cid? 'c'+cid : 'n'+normCo(x.name), cid, company:x.name, level:x.level, comps:COMPS[x.level]||0, to, mkt};
       });
-      S.m360={at:(ch.data&&ch.data.at)||'', list};
+      S.m360={at:(ch.data&&ch.data.at)||'', list}; S.m360Err='';
+      if(window.__hqBg) window.__hqBg.clear('m360-champions');
       return S.m360;
-    }catch(e){ S.m360Err='Member 360 could not be read.'; return null; }
+    }catch(e){ bgFail(String((e&&e.message)||e).slice(0,80)); return null; }
   }
 
   /* ---------- the summit's codes ---------- */
@@ -34478,7 +34516,7 @@ html :is(#app-ros,#app-grid,#hqx) .drawer.rl > footer{padding:11px 22px;backgrou
     let say=liveSet()? 'Live: emails go to the champions and to Bernie.' : 'Test mode: every champion and Bernie email goes to Jonna only, marked [Test].';
     if(!onDesk()) say='Bernie enters each code and sends it on his Registration Desk; this is the list as it stands. '+say;
     if(!rows.length) say=(open && open>today()? 'This summit’s champion list opens '+longD(open)+', the Monday after the summit before it. Bernie gets the list then. ' : 'This summit’s list fills in from Member 360 the next time someone with Member 360 access opens this page. ')+say;
-    host.appendChild(el('p','ch-note',say+(S.m360Err? ' '+S.m360Err : '')));
+    host.appendChild(el('p','ch-note',say));   /* CN-120: a Member 360 read problem is on System Health, not here */
     if(rows.length){
       const n=f=>rows.filter(f).length;
       const st=r=>status(r)[1];
@@ -34788,11 +34826,18 @@ async function loadApps(force){
   if(!force && S.apps && Date.now()-S.appsAt<15*60000) return S.apps;
   const tk=window.ResourcesSession&&window.ResourcesSession.token&&window.ResourcesSession.token(); if(!tk) return S.apps;
   try{ const r=await fetch(RELAY+'/sponsorship/data/applications',{cache:'no-store',headers:{Authorization:'Bearer '+tk}});
-    if(r.status===401||r.status===403){ S.appsErr='The Sponsorship Portal could not be read with this sign-in (it needs Sponsorship Portal access).'; return S.apps; }
-    if(!r.ok) throw new Error(r.status);
+    /* CN-120: the person's own sign-in is theirs to know, calmly; any other failed read goes to System Health */
+    if(r.status===401||r.status===403){ S.appsErr='Your sign-in doesn\u2019t include the Sponsorship Portal, so sponsors can\u2019t show here. Ask Jonna to add you.'; if(window.__hqBg) window.__hqBg.clear('desk-portal'); return S.apps; }
+    if(!r.ok) throw new Error('HTTP '+r.status);
     const b=await r.json(); const docs=(b&&b.data&&b.data.docs)||{};
     S.apps=Object.keys(docs).map(id=>Object.assign({id},docs[id])); S.appsAt=Date.now(); S.appsErr='';
-  }catch(e){ S.appsErr='The Sponsorship Portal could not be read just now.'; }
+    if(window.__hqBg) window.__hqBg.clear('desk-portal');
+  }catch(e){
+    S.appsErr='The sponsor list isn\u2019t available just now. It will fill in by itself.';
+    if(window.__hqBg) window.__hqBg.set('desk-portal',{title:'Sponsorship Portal (Registration Desk)',level:'warn',
+      line:'The Registration Desk couldn\u2019t read the Sponsorship Portal\u2019s applications ('+String((e&&e.message)||e).slice(0,80)+').'+(S.apps? ' It is showing the list it read '+new Date(S.appsAt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'.' : ''),
+      fix:'It tries again every 15 minutes. If it lasts, check that the Sponsorship Portal opens (the Sponsorship Portal\u2019s Claude).'});
+  }
   return S.apps;
 }
 /* what Bernie entered here, waiting for (or already picked up by) the portal */
@@ -35014,7 +35059,7 @@ function paintSpon(){
     b.addEventListener('click',async()=>{ if((k==='live')===live()) return; await saveSet({sponLive:k==='live'}); }); mode.appendChild(b); });
   top.appendChild(mode); host.appendChild(top);
   host.appendChild(el('p','dk-note','From the Sponsorship Portal. Raise each approved sponsorship’s invoice in Aptify and enter the order ID and date, then the comp code and how many, and send the sponsor their code. Payments 30 days past the invoice come up to chase; press Log a Follow-Up once you have. What you enter here goes onto the portal’s record. '
-    +(live()? 'Code emails go to the sponsor, as Kelly, with a copy to you.' : 'Test mode: code emails go to Jonna only, marked [Test].')+(S.appsErr? ' '+S.appsErr : '')));
+    +(live()? 'Code emails go to the sponsor, as Kelly, with a copy to you.' : 'Test mode: code emails go to Jonna only, marked [Test].')));
   if(!S.apps){ host.appendChild(el('div','dk-empty',S.appsErr||'Reading the Sponsorship Portal…')); return; }
   const list=S.f.spon==='todo'? todo : st;
   if(!list.length){ host.appendChild(el('div','dk-empty', rows.length? 'Nothing waiting on sponsors for this summit.' : 'No approved sponsors for this summit yet.')); }
@@ -35298,16 +35343,6 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 #hh-btn .hh-dot.warn{background:#E0A83C}
 #hh-btn .hh-dot.bad{background:#F08579}
 body.railmini #hh-btn .hh-dot{left:24px;top:7px}
-#hh-bar{position:fixed;top:calc(var(--hq-h,56px) + 10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);
-  z-index:140;display:flex;align-items:center;gap:12px;max-width:min(760px,calc(100vw - 32px));
-  background:var(--bad-soft,#FBE8E6);color:var(--bad-ink,#7A1913);border:1px solid var(--bad,#A32219);
-  border-radius:8px;padding:9px 10px 9px 14px;font:500 13px/1.4 var(--display,"IBM Plex Sans",system-ui,sans-serif);
-  box-shadow:0 6px 20px rgba(13,49,76,.16)}
-#hh-bar[hidden]{display:none}
-#hh-bar b{font-weight:700}
-#hh-bar .hh-go{flex:0 0 auto;background:var(--bad,#A32219);color:#fff;border:0;border-radius:5px;padding:6px 11px;font:inherit;font-weight:600;cursor:pointer}
-#hh-bar .hh-x{flex:0 0 auto;background:none;border:0;color:inherit;font-size:20px;line-height:1;padding:0 4px;cursor:pointer;opacity:.7}
-#hh-bar .hh-x:hover{opacity:1}
 .hh-box{width:min(860px,96vw)}
 .hh-sum{display:flex;align-items:center;gap:10px;margin:2px 0 12px;font-size:13.5px}
 .hh-big{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
@@ -35334,6 +35369,10 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
 .hh-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .hh-tbl td:first-child{white-space:nowrap}
 .hh-quiet{color:var(--ink-3,#71777F);font-size:12.5px;margin:4px 0 0}
+.hh-row .hh-lv{font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;margin-right:6px}
+.hh-row.bad .hh-lv{color:var(--bad,#A32219)}
+.hh-row.warn .hh-lv{color:var(--warn,#A2701A)}
+.hh-row .hh-since,.hh-row .hh-fix{font-size:12px;color:var(--ink-2,#414750);margin-top:3px}
 </style>
 <script>
 /* ============================================================
@@ -35348,15 +35387,23 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
      Speaker Reminders (7:17 AM Mountain), New Speakers to Register (weekday mornings).
    • Errors: every error the page hits (caught from the first line of the page) is shown
      here and written to feeds/health-log, so problems on anyone's screen reach one place.
-   A red check shows a bar across the top for everyone signed in, and the dot on the System
-   Health row in the left menu turns red. Nothing here changes any data except the log.
+   CN-120 (approved by Jonna Nov 30, 2026): nothing here pops up on the screens people work in.
+   Each Problem or Warning line says what is wrong, since when and what fixes it; other scripts
+   add theirs through window.__hqBg (another system that couldn't be read, a copy that is behind).
+   The dot on the System Health button shows only for Jonna. Nothing here changes any data
+   except the log.
    ============================================================ */
 (function(){
   "use strict";
   const MT='America/Denver', LOG='feeds/health-log', KEEP_DAYS=30, LOG_MAX=150;
   const MIN=60*1000, CHECK_EVERY=15*MIN;   /* CN-117: it reads a dozen feeds, so every 15 minutes */
   const R=()=>window.__hqRelay;
-  let db=null, last=null, btn=null, dot=null, bar=null, running=null, modal=null, started=false;
+  let db=null, last=null, btn=null, dot=null, running=null, modal=null, started=false;
+  /* CN-120: only Jonna sees the dot (and its count of problems) */
+  const isJonna=()=>{ try{ const c=window.ResourcesSession&&window.ResourcesSession.current(); return /^jcritchley@(mismo|mba)\.org$/i.test((c&&c.email)||''); }catch(e){ return false; } };
+  /* since when: a check gives it from its data where it can; otherwise when this page first saw it */
+  const seen={};
+  const sinceText=x=>!x? '' : /^\d{4}-\d\d-\d\d$/.test(x)? dayLabel(x) : when(x);
   const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const when=iso=>{ const d=new Date(iso); if(isNaN(d)) return ''; const t=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
     const today=new Date().toDateString()===d.toDateString(); return today? t : d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' at '+t; };
@@ -35391,13 +35438,13 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     const lost=(st.problems||[]).filter(p=>p.lost && Date.now()-Date.parse(p.at)<24*60*MIN);
     const retry=(st.problems||[]).filter(p=>!p.lost && Date.now()-Date.parse(p.at)<60*MIN);
     const age=oldest? Math.round((Date.now()-oldest)/MIN) : 0;
-    if(lost.length) return row('save','Saving','bad', lost.length+' change'+(lost.length>1?'s were':' was')+' refused today and taken back. Make '+(lost.length>1?'them':'it')+' again; if it keeps happening, tell Perry.',
-      lost.slice(-3).map(p=>when(p.at)+': '+(p.code||'error')+(p.msg? ' ('+p.msg+')':'')));
+    if(lost.length) return Object.assign(row('save','Saving','bad', lost.length+' change'+(lost.length>1?'s were':' was')+' refused today and taken back. Make '+(lost.length>1?'them':'it')+' again; if it keeps happening, tell Perry.',
+      lost.slice(-3).map(p=>when(p.at)+': '+(p.code||'error')+(p.msg? ' ('+p.msg+')':''))),{since:lost[0].at});
     const lim=r.limited? r.limited() : 0;
     if(lim) return row('save','Saving','warn','The save relay hit GitHub\u2019s hourly limit (shared by every MISMO app). Summit HQ is waiting it out until '+when(new Date(Date.now()+lim).toISOString())+(n? '; '+n+' change'+(n>1?'s are':' is')+' kept here and will save then.' : '; nothing is lost.'));
-    if(n && age>=5) return row('save','Saving','bad', n+' change'+(n>1?'s have':' has')+' been waiting '+age+' minutes to save. Keep this tab open; if it does not clear, the save relay may be down (tell Perry).');
+    if(n && age>=5) return Object.assign(row('save','Saving','bad', n+' change'+(n>1?'s have':' has')+' been waiting '+age+' minutes to save. Keep this tab open; if it does not clear, the save relay may be down (tell Perry).'),{since:new Date(oldest).toISOString()});
     if(st.offline) return row('save','Saving','warn','Cannot reach the save relay right now. Changes wait here and save when it is back.');
-    if(retry.length) return row('save','Saving','warn','A save had to be tried again in the last hour'+(n? '; '+n+' still waiting.' : ', and went through.'), retry.slice(-2).map(p=>when(p.at)+': '+(p.code||'error')));
+    if(retry.length) return Object.assign(row('save','Saving','warn','A save had to be tried again in the last hour'+(n? '; '+n+' still waiting.' : ', and went through.'), retry.slice(-2).map(p=>when(p.at)+': '+(p.code||'error'))),{since:retry[0].at});
     return row('save','Saving','ok', n? n+' change'+(n>1?'s':'')+' saving now.' : 'Every change is saved'+(st.savedAt? '. Last save '+when(st.savedAt)+'.' : '.'));
   }
   const FRIENDLY={ros:'Run of Show',schedule:'Schedule',resume:'Resume','own-index':'File Index',people:'People',board:'Board',
@@ -35422,8 +35469,8 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     const q=await read('feeds/speaker-email'), s=await read('feeds/speaker-email-sent');
     const sent=new Set((s&&s.ids)||[]), list=((q&&q.requests)||[]).filter(r=>r && !sent.has(r.id));
     const late=list.filter(r=>Date.now()-Date.parse(r.requestedAt||0)>15*MIN);
-    if(late.length) return row('sem','Speaker Emails Flow','bad', late.length+' email'+(late.length>1?'s have':' has')+' waited more than 15 minutes. The Summit HQ - Speaker Emails flow may be turned off or failing: open it in Power Automate and check its runs.',
-      late.slice(0,5).map(r=>'To '+(r.to||'')+', queued '+when(r.requestedAt)));
+    if(late.length) return Object.assign(row('sem','Speaker Emails Flow','bad', late.length+' email'+(late.length>1?'s have':' has')+' waited more than 15 minutes. The Summit HQ - Speaker Emails flow may be turned off or failing: open it in Power Automate and check its runs.',
+      late.slice(0,5).map(r=>'To '+(r.to||'')+', queued '+when(r.requestedAt))),{since:late.map(r=>r.requestedAt).sort()[0]});
     if(list.length) return row('sem','Speaker Emails Flow','ok', list.length+' email'+(list.length>1?'s':'')+' on the way (it sends within a minute or two).');
     return row('sem','Speaker Emails Flow','ok','Nothing waiting.'+(s&&s.updatedAt? ' Last sent '+when(s.updatedAt)+'.' : ''));
   }
@@ -35444,8 +35491,8 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     }
     const next=reqs.filter(r=>r.on>=m.ymd && !sent.has(r.id)).map(r=>r.on).sort()[0];
     const nextN=next? reqs.filter(r=>r.on===next).length : 0;
-    if(missed.length) return row('rem','Speaker Reminders Flow','bad', missed.length+' follow-up'+(missed.length>1?'s were':' was')+' due and not sent. The Summit HQ - Speaker Reminders flow (7:17 AM Mountain) may be off or failing.',
-      missed.slice(0,5).map(r=>dayLabel(r.on)+': '+(r.to||'')));
+    if(missed.length) return Object.assign(row('rem','Speaker Reminders Flow','bad', missed.length+' follow-up'+(missed.length>1?'s were':' was')+' due and not sent. The Summit HQ - Speaker Reminders flow (7:17 AM Mountain) may be off or failing: open it in Power Automate, check its runs and turn it back on if it is off.',
+      missed.slice(0,5).map(r=>dayLabel(r.on)+': '+(r.to||''))),{since:missed.map(r=>r.on).sort()[0]});
     return row('rem','Speaker Reminders Flow','ok', next? 'Next: '+dayLabel(next)+' ('+nextN+' follow-up'+(nextN>1?'s':'')+').' : 'No follow-ups scheduled.');
   }
   /* the Aptify registration email (Jonna, 2026-11-08; daily since 2026-11-20): every day, 6 AM Eastern */
@@ -35453,7 +35500,7 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     const f=await read('feeds/registration-pull');
     if(!f || !f.receivedAt) return row('reg','Registration Weekly Pull','warn','No Aptify registration email has come in yet. Reporting Services sends SummitHQ_Registration to mismosummit@mba.org every day at 6 AM Eastern; the Summit HQ - Registration Weekly Pull flow saves it.');
     const age=(Date.now()-Date.parse(f.receivedAt))/86400000;
-    if(age>2) return row('reg','Registration Weekly Pull','bad','The last daily Aptify registration email came '+when(f.receivedAt)+'. Check the Summit HQ - Registration Weekly Pull flow in Power Automate, and that the SummitHQ_Registration subscription on reports.mba.org still runs.');
+    if(age>2) return Object.assign(row('reg','Registration Weekly Pull','bad','The last daily Aptify registration email came '+when(f.receivedAt)+'. Check the Summit HQ - Registration Weekly Pull flow in Power Automate, and that the SummitHQ_Registration subscription on reports.mba.org still runs.'),{since:new Date(Date.parse(f.receivedAt)+2*864e5).toISOString()});
     return row('reg','Registration Weekly Pull','ok','Last came '+when(f.receivedAt)+'. Registration loads it by itself.');
   }
   /* the sponsors' Friday list (Jonna, 2026-11-08): each sent Friday is recorded by the flow */
@@ -35462,13 +35509,13 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     const M=window.__sponMail; if(!M) return row('spl','Registration List to Sponsors','off','Not loaded yet.');
     const t=M.todayET(), hr=(()=>{ try{ return +new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hour12:false}).format(new Date()); }catch(e){ return 23; } })();
     const runs=((s&&s.runs)||[]).filter(r=>r && !r.test);
-    const missed=[]; let next='';
+    const missed=[], missedOn=[]; let next='';
     ((l&&l.summits)||[]).forEach(x=>{
       const fr=M.fridays(x), due=fr.filter(f=>f<t || (f===t && hr>=13)).pop();
       if(!next) next=fr.find(f=>f>t || (f===t && hr<13))||'';
-      if(due && !runs.some(r=>r.venue===x.venue && String(r.at||'').slice(0,10)>=due)) missed.push((x.name||x.venue)+', '+due);
+      if(due && !runs.some(r=>r.venue===x.venue && String(r.at||'').slice(0,10)>=due)){ missed.push((x.name||x.venue)+', '+due); missedOn.push(due); }
     });
-    if(missed.length) return row('spl','Registration List to Sponsors','bad','A Friday list to sponsors has no record of going. Check the Summit HQ - Registration List to Sponsors flow in Power Automate, and that sponsors are approved in the Sponsorship Portal.', missed.slice(0,4));
+    if(missed.length) return Object.assign(row('spl','Registration List to Sponsors','bad','A Friday list to sponsors has no record of going. Check the Summit HQ - Registration List to Sponsors flow in Power Automate, and that sponsors are approved in the Sponsorship Portal.', missed.slice(0,4)),{since:missedOn.sort()[0]});
     const last=runs.map(r=>r.at).sort().pop();
     return row('spl','Registration List to Sponsors','ok',(last? 'Last sent '+when(last)+'.' : 'Nothing sent yet.')+(next? ' Next: Friday at noon Eastern, '+next+'.' : ''));
   }
@@ -35480,16 +35527,16 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     const sent=new Set((s&&s.ids)||[]), runAt=lastWeekdayRun(6*60+15)-35*MIN;
     const adds=((q&&q.adds)||[]).filter(a=>a && !sent.has(a.id));
     const late=adds.filter(a=>Date.parse(a.addedAt||0)<runAt);
-    if(late.length) return row('add','New Speakers to Register Flow','bad', late.length+' speaker'+(late.length>1?'s were':' was')+' added before this morning&rsquo;s 5:43 AM email and '+(late.length>1?'were':'was')+' not on it. The Summit HQ - New Speakers to Register flow may be off or failing.',
-      late.slice(0,5).map(a=>(a.name||'')+', added '+when(a.addedAt)));
+    if(late.length) return Object.assign(row('add','New Speakers to Register Flow','bad', late.length+' speaker'+(late.length>1?'s were':' was')+' added before this morning&rsquo;s 5:43 AM email and '+(late.length>1?'were':'was')+' not on it. The Summit HQ - New Speakers to Register flow may be off or failing: open it in Power Automate, check its runs and turn it back on if it is off.',
+      late.slice(0,5).map(a=>(a.name||'')+', added '+when(a.addedAt))),{since:new Date(runAt+35*MIN).toISOString()});
     return row('add','New Speakers to Register Flow','ok', adds.length? adds.length+' speaker'+(adds.length>1?'s':'')+' for the next weekday morning&rsquo;s email.' : 'Nothing waiting for Bernie&rsquo;s next list.');
   }
   function chkErrors(){
     const L=window.__hqErrs||[];
     if(!L.length) return row('err','Errors on This Page','ok','None since this page was opened.');
     const n=L.reduce((a,e)=>a+e.n,0);
-    return row('err','Errors on This Page','warn', n+' error'+(n>1?'s':'')+' since this page was opened. Usually harmless; they are sent to the team log below.',
-      L.slice(-4).reverse().map(e=>when(e.at)+': '+e.msg.slice(0,110)));
+    return Object.assign(row('err','Errors on This Page','warn', n+' error'+(n>1?'s':'')+' since this page was opened. Usually harmless; they are sent to the team log below.',
+      L.slice(-4).reverse().map(e=>when(e.at)+': '+e.msg.slice(0,110))),{since:L[0].at});
   }
   const NOT_WATCHED=['Champion Virtual Requests','Board Members to Register','Team Travel Answers','Speaker Info Answers','Speaker Emailed Files','Monday Task Email','Sponsorship Team Emails'];
 
@@ -35503,13 +35550,24 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
         }
       }
       out.push(chkErrors());
-      last={at:new Date().toISOString(), rows:out};
+      last={at:new Date().toISOString(), rows:stamp(out.concat(bgRows()))};
       paint();
       return last;
     })();
     try{ return await running; } finally{ running=null; }
   }
   const worst=rows=>rows.some(r=>r.level==='bad')? 'bad' : rows.some(r=>r.level==='warn')? 'warn' : 'ok';
+  /* CN-120: what other scripts reported (window.__hqBg), as Problem or Warning lines */
+  const bgRows=()=>((window.__hqBg&&window.__hqBg.list())||[]).map(b=>Object.assign(row('bg:'+b.key,b.title,b.level,esc(b.line)),{since:b.since, fix:b.fix, bg:true}));
+  /* every Problem or Warning says since when */
+  function stamp(rows){
+    const now=new Date().toISOString(), keep={};
+    rows.forEach(r=>{ if(r.level!=='bad' && r.level!=='warn') return;
+      const k=r.key+':'+r.level; keep[k]=1; if(!seen[k]) seen[k]=now; if(!r.since) r.since=seen[k]; });
+    Object.keys(seen).forEach(k=>{ if(!keep[k]) delete seen[k]; });
+    return rows;
+  }
+  window.addEventListener('hq:bg',()=>{ if(!last) return; last.rows=stamp(last.rows.filter(r=>!r.bg).concat(bgRows())); paint(); });
 
   /* ---------- the left-menu row, the top bar, the panel ---------- */
   function placeBtn(){
@@ -35526,30 +35584,18 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
   function paint(){
     placeBtn();
     if(!last) return;
-    const w=worst(last.rows);
-    if(dot){ dot.className='hh-dot '+w; }
-    if(btn) btn.setAttribute('aria-label','System Health: '+(w==='bad'?'needs attention':w==='warn'?'a warning':'all working'));
-    const bad=last.rows.filter(r=>r.level==='bad');
-    const sig=bad.map(r=>r.key+':'+r.line).join('|');
-    let gone=''; try{ gone=sessionStorage.getItem('hq:health-dismissed')||''; }catch(e){}
-    if(!bar){
-      bar=document.createElement('div'); bar.id='hh-bar'; bar.setAttribute('role','alert'); bar.hidden=true;
-      document.body.appendChild(bar);
-    }
-    if(!bad.length || sig===gone){ bar.hidden=true; }
-    else {
-      bar.innerHTML='<span><b>'+esc(bad[0].title)+':</b> '+bad[0].line+(bad.length>1? ' (and '+(bad.length-1)+' more)' : '')+'</span>'
-        +'<button type="button" class="hh-go">Details</button><button type="button" class="hh-x" aria-label="Hide until something else changes">&times;</button>';
-      bar.querySelector('.hh-go').onclick=openPanel;
-      bar.querySelector('.hh-x').onclick=()=>{ try{ sessionStorage.setItem('hq:health-dismissed',sig); }catch(e){} bar.hidden=true; };
-      bar.hidden=false;
-    }
+    const w=worst(last.rows), mine=isJonna();
+    /* CN-120: no bar across the page for anyone; the dot (and its count) only for Jonna */
+    const n=last.rows.filter(r=>r.level==='bad'||r.level==='warn').length;
+    if(dot){ dot.className='hh-dot'+(mine? ' '+w : ''); dot.hidden=!mine; }
+    if(btn){ btn.setAttribute('aria-label', mine? 'System Health: '+(w==='bad'?'needs attention':w==='warn'?'a warning':'all working')+(n? ' ('+n+')' : '') : 'System Health');
+      btn.title = mine && n? 'System Health: '+n+' to look at' : 'System Health'; }
     if(modal) drawPanel();
   }
   function report(){
     if(!last) return '';
     return ['Summit HQ System Health, '+new Date(last.at).toLocaleString('en-US'),'']
-      .concat(last.rows.map(r=>(r.level==='ok'?'OK':r.level==='warn'?'WARNING':r.level==='bad'?'PROBLEM':'NOT CHECKED')+' | '+r.title+': '+r.line.replace(/&rsquo;/g,"'")+(r.list.length? '\n   - '+r.list.join('\n   - ') : '')))
+      .concat(last.rows.map(r=>(r.level==='ok'?'OK':r.level==='warn'?'WARNING':r.level==='bad'?'PROBLEM':'NOT CHECKED')+' | '+r.title+': '+r.line.replace(/&rsquo;/g,"'").replace(/&amp;/g,'&')+(r.fix? ' Fix: '+r.fix : '')+(r.since? ' (since '+sinceText(r.since)+')' : '')+(r.list.length? '\n   - '+r.list.join('\n   - ') : '')))
       .concat(['', 'Errors on this page:'].concat((window.__hqErrs||[]).slice(-15).map(e=>'  '+e.at+' '+e.kind+' x'+e.n+' '+e.msg+(e.src?' ['+e.src+']':''))))
       .join('\n');
   }
@@ -35561,8 +35607,10 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     if(!modal || !last) return;
     const body=modal.querySelector('.pst-body');
     const w=worst(last.rows);
-    body.innerHTML='<div class="hh-sum"><i class="hh-big '+w+'"></i><span><b>'+(w==='bad'?'Something Needs Attention':w==='warn'?'Working, With a Warning':'Everything Is Working')+'</b>. Checked '+when(last.at)+'; it checks again every 5 minutes while Summit HQ is open.</span></div>'
-      +'<div class="hh-grid">'+last.rows.map(r=>'<div class="hh-row '+r.level+'"><div class="hh-t">'+esc(r.title)+'</div><div class="hh-l">'+r.line+'</div>'
+    body.innerHTML='<div class="hh-sum"><i class="hh-big '+w+'"></i><span><b>'+(w==='bad'?'Something Needs Attention':w==='warn'?'Working, With a Warning':'Everything Is Working')+'</b>. Checked '+when(last.at)+'; it checks again every 15 minutes while Summit HQ is open.</span></div>'
+      +'<div class="hh-grid">'+last.rows.map(r=>'<div class="hh-row '+r.level+'"><div class="hh-t">'+(r.level==='bad'?'<span class="hh-lv">Problem</span>':r.level==='warn'?'<span class="hh-lv">Warning</span>':'')+esc(r.title)+'</div><div class="hh-l">'+r.line+'</div>'
+        +(r.fix? '<div class="hh-fix"><b>What fixes it:</b> '+esc(r.fix)+'</div>' : '')
+        +(r.since && (r.level==='bad'||r.level==='warn')? '<div class="hh-since">Since '+esc(sinceText(r.since))+'.</div>' : '')
         +(r.list.length? '<ul>'+r.list.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>' : '')+r.extra+'</div>').join('')+'</div>'
       +'<p class="hh-quiet">Not watched from here (their work never shows in Summit HQ&rsquo;s data until it lands, so a stop cannot be seen): '+NOT_WATCHED.join(', ')+'. Power Automate emails a flow&rsquo;s owner when it keeps failing. The <b>Summit HQ - Daily Health Check</b> flow also runs these checks every day at 12:13 PM Mountain, even when nobody has Summit HQ open, and emails Jonna if something is wrong.</p>'
       +'<h4>Team Error Log (Last 7 Days)</h4><div class="hh-log"><p class="hh-quiet">Loading&hellip;</p></div>'
