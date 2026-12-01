@@ -6150,6 +6150,9 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 .tki-note{flex:1 1 180px}
 .tki-note input{width:100%}
 .tki-btns{display:flex;gap:6px}
+.tki-new{border-top:0;border-bottom:1px solid var(--line)}
+.tki-nname input{width:220px}.tki-nkind input{width:140px}.tki-nsize input{width:80px}
+.tki-moves li .src{color:var(--ink-3);font-size:11.5px}
 .tki-msg{margin:0 16px 10px;font-size:12.5px;padding:7px 10px;border-radius:4px;background:var(--accent-soft);color:var(--ink-2)}
 .tki-msg.warn{background:var(--warn-soft);color:var(--warn)}
 .tki-moves{padding:4px 16px 12px;font-size:12.5px;color:var(--ink-2)}
@@ -6218,24 +6221,37 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
       <div class="tkp-acts"><span>Press a packed line to change it or take it out.</span><button type="button" class="btn ghost" id="tkp-empty-btn" hidden>Empty the Trunk</button></div>
     </div>
   </section>
-  <!-- CN-138 (approved by Jonna Dec 1, 2026): one overall inventory of MISMO merch. The items and
-       their counts are MISMO Media's (Amy); Bernie records what goes into and out of the trunk. -->
+  <!-- CN-138 / CN-139 (approved by Jonna Dec 1, 2026): one overall inventory of MISMO merch, kept both
+       ways. Bernie starts it with his counts here; Amy adds and takes in MISMO Media; each side shows the other's. -->
   <section class="tki" id="tk-inv" aria-label="Inventory">
     <div class="tkl-hd">
-      <div><span class="tkp-eb">MISMO Merch, Counted in MISMO Media</span><h3>Inventory</h3></div>
+      <div><span class="tkp-eb">MISMO Merch, Shared with MISMO Media</span><h3>Inventory</h3></div>
       <span class="tkp-sub" id="tki-said"></span>
+      <button type="button" class="btn" id="tki-additem">+ Add an Item</button>
       <button type="button" class="btn ghost" id="tki-refresh">Refresh</button>
     </div>
+    <form class="tki-rec tki-new" id="tki-newf" autocomplete="off" hidden>
+      <div class="tki-f tki-nname"><label for="tki-nname">Item</label><input type="text" id="tki-nname" maxlength="80" placeholder="Peter Millar Polo"></div>
+      <div class="tki-f tki-nkind"><label for="tki-nkind">Kind</label><input type="text" id="tki-nkind" maxlength="40" placeholder="Polo, Bag, Pen…"></div>
+      <div class="tki-f tki-nsize"><label for="tki-nsize">Size</label><input type="text" id="tki-nsize" maxlength="20" placeholder="Optional"></div>
+      <div class="tki-f tki-qty"><label for="tki-ncount">How Many Now</label><input type="text" id="tki-ncount" inputmode="numeric" value="0"></div>
+      <div class="tki-f tki-qty"><label for="tki-nre">Reorder At</label><input type="text" id="tki-nre" inputmode="numeric" placeholder="Optional"></div>
+      <div class="tki-f tki-go"><label>&nbsp;</label><div class="tki-btns"><button type="submit" class="btn">Add the Item</button><button type="button" class="btn ghost" id="tki-ncancel">Cancel</button></div></div>
+    </form>
     <div class="tki-body" id="tki-body"></div>
     <form class="tki-rec" id="tki-rec" autocomplete="off" hidden>
       <div class="tki-f tki-item"><label for="tki-item">Item</label><select id="tki-item"></select></div>
       <div class="tki-f tki-qty"><label for="tki-qty">How Many</label><input type="text" id="tki-qty" inputmode="numeric" value="1"></div>
       <div class="tki-f tki-sum"><label for="tki-summit">Summit</label><select id="tki-summit"></select></div>
       <div class="tki-f tki-note"><label for="tki-note">Note</label><input type="text" id="tki-note" maxlength="200" placeholder="Optional"></div>
-      <div class="tki-f tki-go"><label>Record</label><div class="tki-btns">
+      <div class="tki-f tki-go"><label>The Trunk, for This Summit</label><div class="tki-btns">
         <button type="submit" class="btn" data-kind="packed">Packed</button>
         <button type="submit" class="btn" data-kind="used">Given Out</button>
         <button type="submit" class="btn" data-kind="returned">Returned</button></div></div>
+      <div class="tki-f tki-go"><label>The Inventory</label><div class="tki-btns">
+        <button type="submit" class="btn ghost" data-kind="added">Added</button>
+        <button type="submit" class="btn ghost" data-kind="removed">Taken Out</button>
+        <button type="submit" class="btn ghost" data-kind="count">Count Is</button></div></div>
     </form>
     <div class="tki-msg" id="tki-msg" hidden></div>
     <div class="tki-moves" id="tki-moves"></div>
@@ -7268,24 +7284,37 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 
 <script>
 /* ============================================================
-   THE TRUNK: INVENTORY (CN-138, approved by Jonna Dec 1, 2026)
+   THE TRUNK: INVENTORY (CN-138, made two-way by CN-139; approved by Jonna Dec 1, 2026)
    ------------------------------------------------------------
-   One overall inventory of MISMO merch, with no third system. MISMO Media (Amy, Orders >
-   Merch Inventory) keeps the items and their counts and publishes them, read only here with
-   the viewer's own sign-in (never written):
+   One overall inventory of MISMO merch, kept both ways with no third system (Jonna, Dec 1:
+   "it's a two way street and it begins with Bernie putting in the total he has ... then if Amy
+   adds any inventory or takes any inventory it's reflected for Bernie in Summit HQ and vice
+   versa in Media for Amy"). Each side keeps its own record of what it did, and each adds up
+   both records the same way, so the numbers match wherever they are read.
+
+   Summit HQ's record (Bernie), summit-hq-data data/feed-trunk-merch.json, written as is
+   (not a Summit HQ {doc}) through __hqRelay.raw:
+     {updatedAt,
+      items:[{id ("hq-..."), name, kind, size, reorderAt (number or null), at, by}],   items Bernie adds
+      moves:[{id, item, qty, kind, summit, at (ISO), by, note}]}
+   MISMO Media's record (Amy), read only here with the viewer's own sign-in:
      relay marketing-hq/data/feed-merch-inventory
-     {updatedAt, source, items:[{id, name, kind, size, onHand, inStorage, inTrunk, reorderAt, low}]}
-   Bernie records what he does with the trunk: Packed (into the trunk), Given Out (used) and
-   Returned (to storage), for an item and a summit. Each is one move added to summit-hq-data
-   data/feed-trunk-merch.json, written as is (not a Summit HQ {doc}) through __hqRelay.raw:
-     {updatedAt, moves:[{id, item (the merch id), qty (> 0), kind (packed|used|returned),
-                         summit (the summit id), at (ISO), by, note}]}
-   Every move is kept: nothing here edits or removes one, and a mistake is put right with a
-   new move (Undo records the opposite move for Packed and Returned). MISMO Media reads the file
-   and does the sums (on hand = its count less used; in the trunk = packed less used less
-   returned; in storage the rest). Until its next count takes a move in (a move later than the
-   inventory's updatedAt), the move is added in here so the numbers follow at once.
-   Items are added and counted in MISMO Media, never here.
+     {updatedAt, source, items:[{id, name, kind, size, onHand, inStorage, inTrunk, reorderAt, low}],
+      moves:[ ...the same shape... ]}                (moves: MISMO Media's own, from CN-139)
+   Move kinds, and what each does to an item (both sides add up all moves from both records,
+   oldest first by at, then id):
+     count    qty = how many there are now (0 or more), trunk included: storage = qty less what is
+              in the trunk (the trunk is cut to qty if it held more). Bernie's starting count, a recount.
+     added    +qty to storage (new stock, something found)
+     removed  -qty from storage (taken out of the inventory: another event, damaged, given away)
+     packed   storage -qty, trunk +qty          (summit: the summit it is packed for)
+     used     trunk -qty  (Given Out at the summit)
+     returned trunk -qty, storage +qty
+   On hand = storage + trunk; Reorder shows when on hand is at or below reorderAt.
+   Every move is kept: nothing edits or removes one; a mistake is put right with a new move.
+   Until MISMO Media publishes its own moves, its counted items are used as they stand and
+   Summit HQ's later moves are added on top (the CN-138 way), and items Bernie added are
+   counted from his moves alone.
    Reads: on opening the Trunk (at most every 2 minutes), every 15 minutes while it shows, and
    Refresh. A read problem goes to System Health (CN-120), never onto the page.
    ============================================================ */
@@ -7293,15 +7322,18 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
   "use strict";
   const HOST=document.getElementById('tk-inv'); if(!HOST) return;
   const RELAY='https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
-  const INV_URL=RELAY+'/marketing-hq/data/feed-merch-inventory', FEED='feed-trunk-merch', QKEY='hq.trunk-merch.queue';
-  const KIND={packed:'Packed', used:'Given Out', returned:'Returned'};
+  const INV_URL=RELAY+'/marketing-hq/data/feed-merch-inventory', FEED='feed-trunk-merch', QKEY='hq.trunk-merch.queue', IQKEY='hq.trunk-merch.iqueue';
+  const KIND={packed:'Packed', used:'Given Out', returned:'Returned', added:'Added', removed:'Taken Out', count:'Count Is'};
+  const TRUNK=new Set(['packed','used','returned']);
   const $=s=>document.getElementById(s);
   const el=(t,c,x)=>{ const n=document.createElement(t); if(c) n.className=c; if(x!=null) n.textContent=x; return n; };
   const num=v=>{ const n=Number(v); return isFinite(n)? n : 0; };
-  const S={inv:null, invAt:0, invP:null, invErr:'', noAccess:false, moves:null, movesAt:0, movesErr:'', queue:[], saving:false,
+  const S={inv:null, invAt:0, invP:null, invErr:'', noAccess:false, moves:null, items:null, movesAt:0, movesErr:'', queue:[], iqueue:[], saving:false,
     savedAt:'', showAll:false, undo:[], undoOn:false};
   try{ const q=JSON.parse(localStorage.getItem(QKEY)||'[]'); if(Array.isArray(q)) S.queue=q.filter(m=>m && m.id && m.item); }catch(e){}
-  const persist=()=>{ try{ if(S.queue.length) localStorage.setItem(QKEY, JSON.stringify(S.queue)); else localStorage.removeItem(QKEY); }catch(e){} };
+  try{ const q=JSON.parse(localStorage.getItem(IQKEY)||'[]'); if(Array.isArray(q)) S.iqueue=q.filter(m=>m && m.id && m.name); }catch(e){}
+  const persist=()=>{ try{ if(S.queue.length) localStorage.setItem(QKEY, JSON.stringify(S.queue)); else localStorage.removeItem(QKEY);
+    if(S.iqueue.length) localStorage.setItem(IQKEY, JSON.stringify(S.iqueue)); else localStorage.removeItem(IQKEY); }catch(e){} };
   const token=()=>{ try{ return window.ResourcesSession && window.ResourcesSession.token && window.ResourcesSession.token(); }catch(e){ return null; } };
   const canEdit=()=>{ try{ const R=window.ResourcesSession; if(R && R.canEdit) return !!R.canEdit('summit-hq'); }catch(e){} return true; };
   const me=()=>{ try{ const c=window.ResourcesSession && window.ResourcesSession.current(); return String((c && (c.name||c.email))||'').trim(); }catch(e){ return ''; } };
@@ -7311,14 +7343,17 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
   const bg=(on, line)=>{ try{ if(!window.__hqBg) return; if(!on) window.__hqBg.clear('merch-inventory');
     else window.__hqBg.set('merch-inventory',{title:'MISMO Merch Inventory (The Trunk)', level:'warn', line:line,
       fix:'It tries again every 15 minutes. If it lasts, check that MISMO Media opens and its Merch Inventory is published (MISMO Media’s Claude).'}); }catch(e){} };
+  const cleanMove=m=>({id:String(m.id), item:String(m.item), qty:num(m.qty), kind:String(m.kind||''), summit:String(m.summit||''),
+    at:String(m.at||''), by:String(m.by||''), note:String(m.note||'')});
 
-  /* ---------- MISMO Media's inventory, read only ---------- */
+  /* ---------- MISMO Media's record, read only ---------- */
   function takeInv(d){
     if(d && d.doc && !Array.isArray(d.items)) d=d.doc;          /* either way MISMO Media writes it */
     if(!d || !Array.isArray(d.items)) return null;
     return {updatedAt:String(d.updatedAt||''), source:String(d.source||''),
       items:d.items.filter(x=>x && x.id!=null).map(x=>({id:String(x.id), name:String(x.name||x.id), kind:String(x.kind||''), size:String(x.size||''),
-        onHand:num(x.onHand), inStorage:num(x.inStorage), inTrunk:num(x.inTrunk), reorderAt:x.reorderAt==null? null : num(x.reorderAt), low:x.low===true}))};
+        onHand:num(x.onHand), inStorage:num(x.inStorage), inTrunk:num(x.inTrunk), reorderAt:x.reorderAt==null||x.reorderAt===''? null : num(x.reorderAt), low:x.low===true})),
+      moves:Array.isArray(d.moves)? d.moves.filter(m=>m && m.id && m.item!=null && KIND[m.kind]).map(cleanMove) : null};
   }
   function readInv(force){
     if(S.invP) return S.invP;
@@ -7329,6 +7364,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
         const r=await fetch(INV_URL,{cache:'no-store',headers:{Authorization:'Bearer '+tk}});
         /* someone whose sign-in doesn't include MISMO Media: theirs to know, calmly; not a problem */
         if(r.status===401 || r.status===403){ S.noAccess=true; S.invErr=''; S.invAt=Date.now(); bg(false); return S.inv; }
+        if(r.status===404){ S.inv=null; S.noAccess=false; S.invErr=''; S.invAt=Date.now(); bg(false); return S.inv; }   /* not published yet */
         if(!r.ok) throw new Error('HTTP '+r.status);
         const b=await r.json();
         S.inv=takeInv(b && b.data); S.noAccess=false; S.invErr=''; S.invAt=Date.now(); bg(false);
@@ -7341,36 +7377,39 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
     return S.invP;
   }
 
-  /* ---------- the moves file, Summit HQ's own ---------- */
-  const takeMoves=d=>{ if(d && d.doc && !Array.isArray(d.moves)) d=d.doc; return Array.isArray(d && d.moves)? d.moves.filter(m=>m && m.id) : []; };
+  /* ---------- Summit HQ's own record ---------- */
+  const unwrap=d=>(d && d.doc && !Array.isArray(d.moves) && !Array.isArray(d.items))? d.doc : d;
+  const takeMoves=d=>{ d=unwrap(d); return Array.isArray(d && d.moves)? d.moves.filter(m=>m && m.id) : []; };
+  const takeItems=d=>{ d=unwrap(d); return Array.isArray(d && d.items)? d.items.filter(x=>x && x.id && x.name) : []; };
   async function readMoves(force){
     const R=window.__hqRelay; if(!R || !R.raw || limited()) return S.moves;
     if(!force && S.movesAt && Date.now()-S.movesAt<2*60000) return S.moves;
-    try{ const b=await R.raw.get(FEED); S.moves=takeMoves(b && b.data); S.movesAt=Date.now(); S.movesErr=''; }
+    try{ const b=await R.raw.get(FEED); S.moves=takeMoves(b && b.data); S.items=takeItems(b && b.data); S.movesAt=Date.now(); S.movesErr=''; }
     catch(e){ S.movesErr=String((e && (e.code||e.message))||e).slice(0,80); }
     return S.moves;
   }
-  /* each move is added to what is there now; a teammate's moves saved meanwhile stay (409: read again) */
+  /* each move (and each new item) is added to what is there now; a teammate's saved meanwhile stay (409: read again) */
   let laterT=null;
   const later=ms=>{ clearTimeout(laterT); laterT=setTimeout(flushQueue, ms); };
   async function flushQueue(){
-    if(S.saving || !S.queue.length) return;
+    if(S.saving || (!S.queue.length && !S.iqueue.length)) return;
     const R=window.__hqRelay; if(!R || !R.raw){ later(3000); return; }
     if(limited()){ later(limited()+2000); return; }
     S.saving=true;
     try{
-      for(let tries=0; tries<6 && S.queue.length; tries++){
+      for(let tries=0; tries<6 && (S.queue.length || S.iqueue.length); tries++){
         let cur=null, sha=null;
         try{ const b=await R.raw.get(FEED); cur=b && b.data; sha=(b && b.sha)||null; }
         catch(e){ later(e && e.limited? limited()+2000 : 30000); break; }
-        const moves=takeMoves(cur), have=new Set(moves.map(m=>m.id));
-        const add=S.queue.filter(m=>!have.has(m.id));
-        if(!add.length){ S.queue=[]; persist(); S.moves=moves; S.movesAt=Date.now(); break; }
-        const body={updatedAt:new Date().toISOString(), moves:moves.concat(add)};
+        const moves=takeMoves(cur), items=takeItems(cur), have=new Set(moves.map(m=>m.id)), haveI=new Set(items.map(x=>x.id));
+        const add=S.queue.filter(m=>!have.has(m.id)), addI=S.iqueue.filter(x=>!haveI.has(x.id));
+        if(!add.length && !addI.length){ S.queue=[]; S.iqueue=[]; persist(); S.moves=moves; S.items=items; S.movesAt=Date.now(); break; }
+        const body={updatedAt:new Date().toISOString(), items:items.concat(addI), moves:moves.concat(add)};
         try{
           await R.raw.put(FEED, body, cur? sha : null);
-          const sent=new Set(add.map(m=>m.id)); S.queue=S.queue.filter(m=>!sent.has(m.id)); persist();
-          S.moves=body.moves; S.movesAt=Date.now(); S.savedAt=body.updatedAt; S.movesErr='';
+          const sent=new Set(add.map(m=>m.id)), sentI=new Set(addI.map(x=>x.id));
+          S.queue=S.queue.filter(m=>!sent.has(m.id)); S.iqueue=S.iqueue.filter(x=>!sentI.has(x.id)); persist();
+          S.moves=body.moves; S.items=body.items; S.movesAt=Date.now(); S.savedAt=body.updatedAt; S.movesErr='';
           break;
         }catch(e){
           if(e && e.status===409){ await new Promise(r=>setTimeout(r,400+Math.random()*600)); continue; }
@@ -7387,18 +7426,50 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
     (S.moves||[]).concat(S.queue).forEach(m=>{ if(!m || seen.has(m.id)) return; seen.add(m.id); out.push(m); });
     return out;
   }
-  function rows(){
-    if(!S.inv) return [];
-    const since=S.inv.updatedAt, extra={};
-    allMoves().forEach(m=>{ if(!(String(m.at||'')>since)) return;
-      const q=Math.max(0,num(m.qty)), d=extra[m.item]||(extra[m.item]={st:0,tr:0,oh:0,n:0}); d.n++;
-      if(m.kind==='packed'){ d.st-=q; d.tr+=q; }
-      else if(m.kind==='used'){ d.tr-=q; d.oh-=q; }
-      else if(m.kind==='returned'){ d.tr-=q; d.st+=q; } });
-    return S.inv.items.map(it=>{ const d=extra[it.id]||{st:0,tr:0,oh:0,n:0};
-      return Object.assign({}, it, {inStorage:it.inStorage+d.st, inTrunk:it.inTrunk+d.tr, onHand:it.onHand+d.oh, fresh:d.n}); });
+  function hqItems(){
+    const seen=new Set(), out=[];
+    (S.items||[]).concat(S.iqueue).forEach(x=>{ if(!x || seen.has(x.id)) return; seen.add(x.id); out.push(x); });
+    return out;
   }
-  const itemName=id=>{ const it=S.inv && S.inv.items.find(x=>x.id===String(id)); return it? it.name+(it.size? ' ('+it.size+')' : '') : String(id); };
+  const ledger=()=>!!(S.inv && Array.isArray(S.inv.moves));
+  function apply(d, m){
+    const q=Math.max(0,num(m.qty));
+    if(m.kind==='count'){ if(d.tr>q) d.tr=q; d.st=q-d.tr; }
+    else if(m.kind==='added') d.st+=q;
+    else if(m.kind==='removed') d.st-=q;
+    else if(m.kind==='packed'){ d.st-=q; d.tr+=q; }
+    else if(m.kind==='used') d.tr-=q;
+    else if(m.kind==='returned'){ d.tr-=q; d.st+=q; }
+  }
+  const byTime=(a,b)=>String(a.at||'').localeCompare(String(b.at||'')) || String(a.id).localeCompare(String(b.id));
+  function rows(){
+    const items=new Map();
+    if(S.inv) S.inv.items.forEach(it=>items.set(it.id, Object.assign({}, it)));
+    hqItems().forEach(x=>{ const had=items.get(String(x.id));
+      if(!had) items.set(String(x.id), {id:String(x.id), name:String(x.name), kind:String(x.kind||''), size:String(x.size||''),
+        reorderAt:x.reorderAt==null||x.reorderAt===''? null : num(x.reorderAt), onHand:0, inStorage:0, inTrunk:0, low:false, hq:true});
+      else if(had.reorderAt==null && x.reorderAt!=null && x.reorderAt!=='') had.reorderAt=num(x.reorderAt); });
+    const hq=allMoves(), out=[];
+    if(ledger()){
+      /* both records, added up from nothing, oldest first */
+      const st={}; items.forEach((it,id)=>{ st[id]={st:0,tr:0}; });
+      const seen=new Set(), all=[];
+      S.inv.moves.concat(hq).forEach(m=>{ if(seen.has(m.id)) return; seen.add(m.id); all.push(m); });
+      all.sort(byTime).forEach(m=>{ const d=st[m.item]; if(d) apply(d,m); });
+      items.forEach((it,id)=>{ const d=st[id]; out.push(Object.assign(it,{inStorage:d.st, inTrunk:d.tr, onHand:d.st+d.tr, fresh:0})); });
+    } else {
+      /* MISMO Media's counted items as they stand, with Summit HQ's later moves on top; Bernie's own items from his moves */
+      const since=S.inv? S.inv.updatedAt : '', ext={};
+      hq.slice().sort(byTime).forEach(m=>{ const it=items.get(String(m.item)); if(!it) return;
+        if(!it.hq && !(String(m.at||'')>since)) return;
+        const d=ext[m.item]||(ext[m.item]={st:it.hq? 0 : it.inStorage, tr:it.hq? 0 : it.inTrunk, n:0}); d.n++; apply(d,m); });
+      items.forEach((it,id)=>{ const d=ext[id]; if(!d){ out.push(Object.assign(it,{fresh:0})); return; }
+        out.push(Object.assign(it,{inStorage:d.st, inTrunk:d.tr, onHand:d.st+d.tr, fresh:it.hq? 0 : d.n})); });
+    }
+    out.forEach(r=>{ r.low= r.reorderAt!=null? r.onHand<=r.reorderAt : !!r.low; });
+    return out.sort((a,b)=>a.name.localeCompare(b.name) || String(a.size).localeCompare(String(b.size)));
+  }
+  const itemName=id=>{ const it=rows().find(x=>x.id===String(id)); return it? it.name+(it.size? ' ('+it.size+')' : '') : String(id); };
 
   /* ---------- the summits, from the summit picker ---------- */
   function summits(){
@@ -7412,26 +7483,27 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
   /* ---------- the page ---------- */
   function say(t, warn){ const m=$('tki-msg'); if(!m) return; m.textContent=t||''; m.hidden=!t; m.classList.toggle('warn', !!warn); }
   function paintForm(){
+    const list=rows();
+    const ab=$('tki-additem'); if(ab) ab.hidden=!canEdit();
     const f=$('tki-rec'); if(!f) return;
-    f.hidden=!S.inv || !S.inv.items.length || !canEdit();
+    f.hidden=!list.length || !canEdit();
     const it=$('tki-item'), was=it.value;
-    const opts=S.inv? S.inv.items.map(x=>[x.id, x.name+(x.size? ' ('+x.size+')' : '')+(x.kind? ', '+x.kind : '')]) : [];
+    const opts=list.map(x=>[x.id, x.name+(x.size? ' ('+x.size+')' : '')+(x.kind? ', '+x.kind : '')]);
     if(it.dataset.sig!==JSON.stringify(opts)){ it.textContent=''; opts.forEach(([v,t])=>{ const o=el('option',null,t); o.value=v; it.appendChild(o); });
       it.dataset.sig=JSON.stringify(opts); if(was && opts.some(o=>o[0]===was)) it.value=was; }
-    const sm=$('tki-summit'), sw=sm.value, list=summits(), sig=JSON.stringify(list);
-    if(sm.dataset.sig!==sig){ sm.textContent=''; list.forEach(s=>{ const o=el('option',null,s.name); o.value=s.id; sm.appendChild(o); }); sm.dataset.sig=sig; sm.value=sw||sidNow(); }
+    const sm=$('tki-summit'), sw=sm.value, sl=summits(), sig=JSON.stringify(sl);
+    if(sm.dataset.sig!==sig){ sm.textContent=''; sl.forEach(s=>{ const o=el('option',null,s.name); o.value=s.id; sm.appendChild(o); }); sm.dataset.sig=sig; sm.value=sw||sidNow(); }
     if(!sm.value) sm.value=sidNow();
   }
   function paintTable(){
     const box=$('tki-body'); if(!box) return; box.textContent='';
-    if(!S.inv){
-      box.appendChild(el('div','tki-none', S.noAccess? 'Your sign-in doesn’t include MISMO Media, so the merch inventory can’t show here. Ask Jonna to add you.'
-        : (S.invAt || S.invErr)? 'MISMO Media hasn’t published the merch inventory yet. Amy adds the items and their counts in MISMO Media (Orders > Merch Inventory); they show here once she has.'
+    const list=rows();
+    if(S.noAccess) box.appendChild(el('div','tki-none','Your sign-in doesn’t include MISMO Media, so Amy’s changes can’t show here. Ask Jonna to add you.'));
+    if(!list.length){
+      box.appendChild(el('div','tki-none', (S.invAt || S.invErr || S.movesAt)? 'No merch items yet. Press + Add an Item and put in how many you have of each; Amy sees them in MISMO Media, and what she adds or takes shows here.'
         : 'Reading the merch inventory…'));
       return;
     }
-    const list=rows();
-    if(!list.length){ box.appendChild(el('div','tki-none','No merch items in MISMO Media yet. Amy adds them there (Orders > Merch Inventory).')); return; }
     const t=el('table','tki-tbl'), hd=el('tr');
     ['Item','In Storage','In the Trunk','On Hand','Reorder',''].forEach(h=>hd.appendChild(el('th',null,h)));
     const th=el('thead'); th.appendChild(hd); t.appendChild(th);
@@ -7455,14 +7527,19 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
     const box=$('tki-moves'); if(!box) return; box.textContent='';
     const sid=($('tki-summit') && $('tki-summit').value)||sidNow();
     const waiting=new Set(S.queue.map(m=>m.id));
-    const mine=allMoves().filter(m=>m.summit===sid).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
-    box.appendChild(el('h4',null,'Recorded for '+summitName(sid)+(mine.length? ' ('+mine.length+')' : '')));
-    if(!mine.length){ box.appendChild(el('div','tki-none','Nothing recorded for this summit yet.')); return; }
+    const media=new Set(((S.inv && S.inv.moves)||[]).map(m=>m.id)), seen=new Set();
+    /* this summit's trunk moves, and every change to the inventory itself (Bernie's and Amy's) */
+    const mine=allMoves().concat((S.inv && S.inv.moves)||[]).filter(m=>{ if(seen.has(m.id)) return false; seen.add(m.id); return TRUNK.has(m.kind)? m.summit===sid : !!KIND[m.kind]; })
+      .sort((a,b)=>String(b.at||'').localeCompare(String(a.at||'')));
+    box.appendChild(el('h4',null,'Recorded: '+summitName(sid)+' and the Inventory'+(mine.length? ' ('+mine.length+')' : '')));
+    if(!mine.length){ box.appendChild(el('div','tki-none','Nothing recorded yet.')); return; }
     const ul=el('ul');
     (S.showAll? mine : mine.slice(0,10)).forEach(m=>{
       const li=el('li'); li.appendChild(el('span','w',when(m.at)));
       const tx=el('span',null,(KIND[m.kind]||m.kind)+' '+m.qty+' '+itemName(m.item)+(m.by? ', '+m.by : '')+(m.note? ' — '+m.note : ''));
-      li.appendChild(tx); if(waiting.has(m.id)) li.appendChild(el('span','wait','saving'));
+      li.appendChild(tx);
+      if(media.has(m.id) && !allMoves().some(x=>x.id===m.id)) li.appendChild(el('span','src','in MISMO Media'));
+      if(waiting.has(m.id)) li.appendChild(el('span','wait','saving'));
       ul.appendChild(li); });
     box.appendChild(ul);
     if(mine.length>10){ const b=el('button','btn ghost', S.showAll? 'Show the Latest 10' : 'Show All '+mine.length); b.type='button';
@@ -7470,40 +7547,63 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
   }
   function paint(){
     const s=$('tki-said');
-    if(s) s.textContent=S.inv && S.inv.updatedAt? 'Counts from MISMO Media, '+when(S.inv.updatedAt) : '';
+    if(s) s.textContent= S.inv && S.inv.updatedAt? 'MISMO Media last changed '+when(S.inv.updatedAt) : '';
     paintForm(); paintTable(); paintMoves();
   }
 
-  /* ---------- recording a move ---------- */
+  /* ---------- recording ---------- */
+  const mvId=()=>'mv-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
   function record(item, qty, kind, summit, note, opts){
-    const m={id:'mv-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7), item:String(item), qty:qty, kind:kind,
-      summit:String(summit), at:new Date().toISOString(), by:me(), note:String(note||'').trim().slice(0,200)};
+    const m={id:mvId(), item:String(item), qty:qty, kind:kind, summit:TRUNK.has(kind)? String(summit||'') : '',
+      at:new Date().toISOString(), by:me(), note:String(note||'').trim().slice(0,200)};
     S.queue.push(m); persist(); paint(); flushQueue();
-    if(!(opts && opts.undo) && kind!=='used'){ S.undo.push(m); joinUndo(); try{ window.__hqUndo.record('inv', KIND[kind]+' '+qty+' '+itemName(item)); }catch(e){} }
+    if(!(opts && opts.undo) && kind!=='used'){ S.undo.push(Object.assign({prev:opts && opts.prev}, m)); joinUndo(); try{ window.__hqUndo.record('inv', KIND[kind]+' '+qty+' '+itemName(item)); }catch(e){} }
     return m;
   }
-  /* Undo puts a Packed or Returned right with the opposite move (moves are never taken back) */
+  /* Undo puts a move right with the opposite one (moves are never taken back); a Count goes back to the count before */
+  const OPP={packed:'returned', returned:'packed', added:'removed', removed:'added'};
   function joinUndo(){
     if(S.undoOn || !window.__hqUndo) return; S.undoOn=true;
     window.__hqUndo.register('inv', async()=>{ const m=S.undo.pop(); if(!m) return;
-      record(m.item, m.qty, m.kind==='packed'? 'returned' : 'packed', m.summit, 'Undo of '+KIND[m.kind]+' '+m.qty+' at '+when(m.at), {undo:true});
-      say('Undone: '+KIND[m.kind]+' '+m.qty+' '+itemName(m.item)+' is put right with a new '+(m.kind==='packed'? 'Returned' : 'Packed')+' move.'); });
+      if(m.kind==='count'){ record(m.item, Math.max(0,num(m.prev)), 'count', '', 'Undo of Count Is '+m.qty+' at '+when(m.at), {undo:true});
+        say('Undone: '+itemName(m.item)+' is counted back at '+Math.max(0,num(m.prev))+'.'); return; }
+      record(m.item, m.qty, OPP[m.kind], m.summit, 'Undo of '+KIND[m.kind]+' '+m.qty+' at '+when(m.at), {undo:true});
+      say('Undone: '+KIND[m.kind]+' '+m.qty+' '+itemName(m.item)+' is put right with a new '+KIND[OPP[m.kind]]+' move.'); });
   }
   function submit(kind){
     if(!canEdit()) return;
     const item=$('tki-item').value, q=String($('tki-qty').value||'').trim(), summit=$('tki-summit').value, note=$('tki-note').value;
     if(!item){ say('Pick an item.', true); return; }
-    if(!/^\d+$/.test(q) || Number(q)<1){ say('How Many has to be a whole number, 1 or more.', true); $('tki-qty').focus(); return; }
-    if(!summit){ say('Pick a summit.', true); return; }
+    if(!/^\d+$/.test(q) || (kind!=='count' && Number(q)<1)){ say(kind==='count'? 'How Many has to be a whole number, 0 or more.' : 'How Many has to be a whole number, 1 or more.', true); $('tki-qty').focus(); return; }
+    if(TRUNK.has(kind) && !summit){ say('Pick a summit.', true); return; }
     const qty=Number(q), r=rows().find(x=>x.id===item);
-    if(r){
-      const have=kind==='packed'? r.inStorage : r.inTrunk;
-      if(qty>have && !window.confirm('The inventory shows '+have+' '+r.name+' '+(kind==='packed'? 'in storage' : 'in the trunk')+'. Record '+KIND[kind]+' '+qty+' anyway?')) return;
+    if(r && (kind==='packed' || kind==='used' || kind==='returned' || kind==='removed')){
+      const have=(kind==='packed' || kind==='removed')? r.inStorage : r.inTrunk;
+      if(qty>have && !window.confirm('The inventory shows '+have+' '+r.name+' '+((kind==='packed' || kind==='removed')? 'in storage' : 'in the trunk')+'. Record '+KIND[kind]+' '+qty+' anyway?')) return;
     }
-    if(kind==='used' && !window.confirm('Record Given Out '+qty+' '+itemName(item)+'? A Given Out can’t be undone here; Amy corrects counts in MISMO Media.')) return;
-    record(item, qty, kind, summit, note);
+    if(kind==='used' && !window.confirm('Record Given Out '+qty+' '+itemName(item)+'? A Given Out can’t be undone here; put it right with Count Is.')) return;
+    record(item, qty, kind, summit, note, {prev:r? r.onHand : 0});
     $('tki-note').value=''; $('tki-qty').value='1';
-    say(KIND[kind]+' '+qty+' '+itemName(item)+' for '+summitName(summit)+' is recorded.');
+    say(KIND[kind]+' '+qty+' '+itemName(item)+(TRUNK.has(kind)? ' for '+summitName(summit) : '')+' is recorded.'+(TRUNK.has(kind)? '' : ' Amy sees it in MISMO Media.'));
+  }
+  /* a new item, with how many there are now (Bernie's starting count) */
+  function addItem(){
+    if(!canEdit()) return;
+    const name=String($('tki-nname').value||'').trim(), kind=String($('tki-nkind').value||'').trim(), size=String($('tki-nsize').value||'').trim();
+    const c=String($('tki-ncount').value||'').trim(), re=String($('tki-nre').value||'').trim();
+    if(!name){ say('Give the item a name.', true); $('tki-nname').focus(); return; }
+    if(!/^\d+$/.test(c)){ say('How Many Now has to be a whole number, 0 or more.', true); $('tki-ncount').focus(); return; }
+    if(re && !/^\d+$/.test(re)){ say('Reorder At has to be a whole number, or left empty.', true); $('tki-nre').focus(); return; }
+    const key=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    if(rows().some(x=>key(x.name)===key(name) && key(x.size)===key(size))){ say(name+(size? ' ('+size+')' : '')+' is already on the list. Use Count Is to set how many there are.', true); return; }
+    const id='hq-'+key(name+' '+size).replace(/ /g,'-').slice(0,40)+'-'+Math.random().toString(36).slice(2,6);
+    const at=new Date().toISOString();
+    S.iqueue.push({id, name, kind, size, reorderAt:re? Number(re) : null, at, by:me()}); persist();
+    S.queue.push({id:mvId(), item:id, qty:Number(c), kind:'count', summit:'', at, by:me(), note:'Starting count'}); persist();
+    paint(); flushQueue();
+    ['tki-nname','tki-nkind','tki-nsize','tki-nre'].forEach(i=>{ $(i).value=''; }); $('tki-ncount').value='0';
+    $('tki-newf').hidden=true;
+    say(name+(size? ' ('+size+')' : '')+' is added with '+c+' on hand. Amy sees it in MISMO Media.');
   }
   (function wire(){
     let kind='packed';
@@ -7513,39 +7613,44 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
     $('tki-rec').addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target && e.target.tagName==='INPUT') e.preventDefault(); });
     $('tki-summit').addEventListener('change',()=>{ S.showAll=false; paintMoves(); });
     $('tki-refresh').addEventListener('click',()=>refresh(true));
+    $('tki-additem').addEventListener('click',()=>{ const f=$('tki-newf'); f.hidden=!f.hidden; if(!f.hidden) $('tki-nname').focus(); });
+    $('tki-ncancel').addEventListener('click',()=>{ $('tki-newf').hidden=true; });
+    $('tki-newf').addEventListener('submit',e=>{ e.preventDefault(); addItem(); });
+    $('tki-newf').addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target && e.target.tagName==='INPUT') e.preventDefault(); });
   })();
 
   async function refresh(force){
     await Promise.all([readInv(force), readMoves(force)]);
     paint();
-    if(S.queue.length) flushQueue();
+    if(S.queue.length || S.iqueue.length) flushQueue();
   }
   window.addEventListener('hq:tab',e=>{ if(e && e.detail==='trunk') refresh(false); });
   document.addEventListener('change',e=>{ if(e.target && e.target.id==='venue-pick'){ const sm=$('tki-summit'); if(sm) sm.value=e.target.value; paint(); } }, true);
   window.addEventListener('hq:schedule',()=>{ if(shown()) paint(); });
   if(window.__hqEvery) window.__hqEvery(15*60000, ()=>{ if(shown()) refresh(true); });
-  setTimeout(()=>{ if(shown()) refresh(false); else paint(); if(S.queue.length) flushQueue(); }, 1500);
+  setTimeout(()=>{ if(shown()) refresh(false); else paint(); if(S.queue.length || S.iqueue.length) flushQueue(); }, 1500);
 
-  /* ---------- System Health: both feeds (CN-138) ---------- */
+  /* ---------- System Health: both records (CN-138, CN-139) ---------- */
   async function health(){
     const out=[];
     await readInv(false);
     if(S.invErr) out.push({key:'inv-in', title:'MISMO Merch Inventory (from MISMO Media)', level:'warn',
-      line:'Couldn’t be read just now ('+S.invErr+'). The Trunk’s Inventory shows the counts it read before. It tries again every 15 minutes; if it lasts, check that MISMO Media publishes its Merch Inventory.'});
+      line:'Couldn’t be read just now ('+S.invErr+'). The Trunk’s Inventory shows what it read before. It tries again every 15 minutes; if it lasts, check that MISMO Media publishes its Merch Inventory.'});
     else if(S.noAccess) out.push({key:'inv-in', title:'MISMO Merch Inventory (from MISMO Media)', level:'off', line:'This sign-in doesn’t include MISMO Media, so it can’t be checked from here.'});
     else if(!S.inv) out.push({key:'inv-in', title:'MISMO Merch Inventory (from MISMO Media)', level:'off', line:'MISMO Media hasn’t published the merch inventory yet (relay marketing-hq feed-merch-inventory).'});
-    else { const low=S.inv.items.filter(x=>x.low).length;
-      out.push({key:'inv-in', title:'MISMO Merch Inventory (from MISMO Media)', level:'ok', line:S.inv.items.length+' item'+(S.inv.items.length===1?'':'s')+(low? ', '+low+' to reorder' : '')+'. Last changed '+(when(S.inv.updatedAt)||'(no date)')+'.'}); }
+    else { const low=rows().filter(x=>x.low).length;
+      out.push({key:'inv-in', title:'MISMO Merch Inventory (from MISMO Media)', level:'ok', line:S.inv.items.length+' item'+(S.inv.items.length===1?'':'s')+(low? ', '+low+' to reorder' : '')+'. Last changed '+(when(S.inv.updatedAt)||'(no date)')+'.'
+        +(ledger()? ' Amy’s changes ('+S.inv.moves.length+') are added in.' : ' MISMO Media doesn’t publish Amy’s own changes yet (CN-139), so its totals are used as they stand.')}); }
     await readMoves(false);
-    const oldest=S.queue.map(m=>m.at).sort()[0], age=oldest? (Date.now()-Date.parse(oldest))/60000 : 0;
-    if(S.queue.length && age>=5) out.push({key:'inv-out', title:'Trunk Merch Moves (to MISMO Media)', level:'bad', since:oldest,
-      line:S.queue.length+' move'+(S.queue.length>1?'s have':' has')+' been waiting '+Math.round(age)+' minutes to save'+(S.movesErr? ' ('+S.movesErr+')' : '')+'. They are kept in this browser and try again by themselves; if it does not clear, tell Perry.'});
+    const oldest=S.queue.concat(S.iqueue).map(m=>m.at).sort()[0], age=oldest? (Date.now()-Date.parse(oldest))/60000 : 0;
+    if((S.queue.length || S.iqueue.length) && age>=5) out.push({key:'inv-out', title:'Trunk Merch Moves (to MISMO Media)', level:'bad', since:oldest,
+      line:(S.queue.length+S.iqueue.length)+' change'+(S.queue.length+S.iqueue.length>1?'s have':' has')+' been waiting '+Math.round(age)+' minutes to save'+(S.movesErr? ' ('+S.movesErr+')' : '')+'. They are kept in this browser and try again by themselves; if it does not clear, check the save relay.'});
     else if(S.movesErr && !S.moves) out.push({key:'inv-out', title:'Trunk Merch Moves (to MISMO Media)', level:'warn', line:'Couldn’t be read just now ('+S.movesErr+').'});
-    else { const ms=S.moves||[], last=ms.map(m=>m.at).sort().pop();
-      out.push({key:'inv-out', title:'Trunk Merch Moves (to MISMO Media)', level:'ok', line:ms.length? ms.length+' move'+(ms.length>1?'s':'')+' recorded; the last '+when(last)+'.' : 'No moves recorded yet.'}); }
+    else { const ms=S.moves||[], its=S.items||[], last=ms.map(m=>m.at).sort().pop();
+      out.push({key:'inv-out', title:'Trunk Merch Moves (to MISMO Media)', level:'ok', line:(ms.length? ms.length+' move'+(ms.length>1?'s':'')+' recorded; the last '+when(last)+'.' : 'No moves recorded yet.')+(its.length? ' '+its.length+' item'+(its.length>1?'s':'')+' added here.' : '')}); }
     return out;
   }
-  window.__trunkInv={refresh:()=>refresh(true), health, rows, moves:allMoves, queue:()=>S.queue.slice(), record:(i,q,k,s,n)=>record(i,q,k,s,n), flush:flushQueue};
+  window.__trunkInv={refresh:()=>refresh(true), health, rows, moves:allMoves, items:hqItems, queue:()=>S.queue.slice(), record:(i,q,k,s,n)=>record(i,q,k,s,n), flush:flushQueue};
 })();
 </script>
 
@@ -7956,7 +8061,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
           <li><b>Open The Trunk.</b> The road across the top shows your Packing List task and its due date, the Team Review, and the day the trunk ships.</li>
           <li><b>Update the list</b> on the left: the &minus; and + buttons change how many, and you can type over any name or note. Add anything new with <b>Add something to pack</b> at the bottom. For Sponsor Merch, press <b>Bring In This Summit&rsquo;s Sponsors</b>.</li>
           <li><b>Pack the MISMO Merch.</b> The <b>MISMO Merch</b> lines on the packing list (Amy&rsquo;s polos, tees, quarter-zip, totes, tumblers and caps) have each item&rsquo;s color and cost each, and the &minus; and + buttons set how many go in the trunk. How many MISMO has overall is in <b>Inventory</b>, below the trunk.</li>
-          <li><b>Record merch in Inventory.</b> <b>Inventory</b> (below the trunk) shows every MISMO merch item with <b>In Storage</b>, <b>In the Trunk</b> and <b>On Hand</b>, and <b>Reorder</b> when it is running low. The items and their counts come from MISMO Media, where Amy adds and counts them (Orders &gt; Merch Inventory); they can&rsquo;t be added or counted here. When merch moves, pick the item (or press its <b>Record</b> button), type how many, check the summit, add a note if you like, and press <b>Packed</b> (into the trunk), <b>Given Out</b> (at the summit) or <b>Returned</b> (back to storage). The numbers change at once, and MISMO Media takes the move into its counts. A move is kept for good: to put a mistake right, record the opposite move (Packed by mistake: Returned; Returned by mistake: Packed), or press <b>Undo</b> straight after. A Given Out entered by mistake can&rsquo;t be taken back here; ask Amy to correct the count in MISMO Media.</li>
+          <li><b>Record merch in Inventory.</b> <b>Inventory</b> (below the trunk) is the one overall count of MISMO merch, shared both ways with MISMO Media: each item with <b>In Storage</b>, <b>In the Trunk</b>, <b>On Hand</b> and <b>Reorder</b> when it is running low. Start it with <b>+ Add an Item</b> for each thing you have (name, kind, size, how many you have now and, if you like, the number to reorder at). After that, pick the item (or press its <b>Record</b> button), type how many and press <b>Packed</b> (into the trunk for the summit picked), <b>Given Out</b> (at the summit), <b>Returned</b> (back to storage), <b>Added</b> (more arrived), <b>Taken Out</b> (taken from storage for something else) or <b>Count Is</b> (how many there are now, after a recount). Amy sees every change in MISMO Media, and what she adds or takes there shows here, marked <b>in MISMO Media</b>. A change is kept for good: put a mistake right with the opposite one or <b>Count Is</b>, or press <b>Undo</b> straight after.</li>
           <li><b>Pack</b> each line by dragging it into the trunk, or press its <b>Pack</b> button. On a phone, press and hold a line, then drag. To change or take out something already packed, press it in the trunk.</li>
           <li><b>Send for Review</b> when you are ready. Pick who reviews it (Jonna, Amy and Kelly to start), add a note if you like, and send. The team gets an email with the list and a button straight to the trunk.</li>
           <li><b>You get an email back</b> when someone presses Looks Good or Needs a Change. Make any change on the list and press <b>Send Again</b>.</li>
@@ -8212,7 +8317,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li><b>Pack a line</b> by dragging it into the trunk, or with its <b>Pack</b> button. On a phone, press and hold a line for a moment to pick it up. A tap never moves anything.</li>
         <li><b>Amounts and names</b> are changed right on the packing list: the &minus; and + buttons set how many, and the item and note are typed straight in. <b>Add something to pack</b> at the foot of the list adds a new line to whichever list you pick. Sponsor Merch can bring in this Summit&rsquo;s sponsors in one press.</li>
         <li><b>MISMO Merch</b> on the packing list is MISMO&rsquo;s own merch (from Amy): item, color and cost each, with how many to pack. Each line shows its total cost and the heading the total value. It is kept once for every summit, like the Standard Kit; Sponsor Merch stays per summit.</li>
-        <li><b>Inventory</b> (below the trunk) is the one overall count of MISMO merch, the same one Amy sees in MISMO Media (Orders &gt; Merch Inventory): each item with <b>In Storage</b>, <b>In the Trunk</b>, <b>On Hand</b> and <b>Reorder</b> when it is low. Items are added and counted only in MISMO Media. Here Bernie records <b>Packed</b>, <b>Given Out</b> and <b>Returned</b> for an item and a summit; each is kept for good (a mistake is put right with a new move, or <b>Undo</b> for a Packed or Returned), MISMO Media reads them and works out the counts, and the list under the form shows what was recorded for the summit picked. It reads MISMO Media when the Trunk opens, every 15 minutes and with <b>Refresh</b>; someone whose sign-in doesn&rsquo;t include MISMO Media sees a note instead of the counts.</li>
+        <li><b>Inventory</b> (below the trunk) is the one overall count of MISMO merch, kept both ways with MISMO Media (Amy, Orders &gt; Merch Inventory): each item with <b>In Storage</b>, <b>In the Trunk</b>, <b>On Hand</b> and <b>Reorder</b> when it is low. Bernie starts it with <b>+ Add an Item</b> and how many he has; then either side can record <b>Added</b>, <b>Taken Out</b> or <b>Count Is</b>, and Bernie records <b>Packed</b>, <b>Given Out</b> and <b>Returned</b> for a summit. Each side keeps its own record of what it did and adds up both the same way, so the numbers match in Summit HQ and MISMO Media. Every change is kept for good (put a mistake right with a new one, or <b>Undo</b>), and the list under the form shows what was recorded for the summit picked and every change to the inventory, Amy&rsquo;s marked <b>in MISMO Media</b>. It reads MISMO Media when the Trunk opens, every 15 minutes and with <b>Refresh</b>; someone whose sign-in doesn&rsquo;t include MISMO Media sees a note and only Summit HQ&rsquo;s side.</li>
         <li><b>A packed line</b> is pressed to change it, take it out or delete it.</li>
         <li><b>Send for Review</b> emails the team you pick (Jonna, Amy and Kelly to start) with the packing list and a button straight to the trunk. There they press <b>Looks Good</b> or <b>Needs a Change</b>, and Bernie is emailed either way. Change the list after it has gone out and it says so, with <b>Send Again</b>.</li>
         <li><b>Packing List PDF</b> makes a branded, printable packing list with a box to tick for every line; choose Save as PDF in the print window to download it.</li>
