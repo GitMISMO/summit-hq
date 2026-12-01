@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-01
+
+- General Sessions and Workshop: a Final mark on each segment (Amy). Ticked, the segment's title, time and speakers (headshot, name, title, company) go to MISMO Media for its LinkedIn graphic, and any later change follows; a missing headshot shows on the mark
+
 ## 2026-11-30
 
 - Background problems now show on System Health instead of pop-ups (CN-120, approved by Jonna Nov 30, 2026). The red bar across the top of the page (for example "Speaker Reminders Flow: 1 follow-up was due and not sent ... may be off or failing") is gone, and so are the Member 360 and Sponsorship Portal read problems in the Champion Codes and Registration Desk notes and the "new changes, not copied yet" warning on the left-menu portal stamp. Each is now a Problem or Warning line on System Health with what is wrong, since when and what fixes it; the portal copy is a Warning once changes have waited an hour. Only Jonna sees the System Health dot; everyone can still open it. Save messages stay, worded calmly, and no longer name the save relay or GitHub.

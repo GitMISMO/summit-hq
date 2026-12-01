@@ -7836,6 +7836,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li><b>Drag names</b> from the Presenters list on the right onto a segment to add them, then choose their role: Speaker, Moderator, Panelist or Host. The list can show this Summit&rsquo;s people, those not placed yet, lenders, or everyone.</li>
         <li><b>Lenders are highlighted.</b> A presenter whose company is a lender in Member 360 (Member Type Lender, or the Lender/Servicer sector) is marked automatically. The company name on their People record is matched to Member 360; when Member 360 has that exact company as a non-lender (First American, the title company, say), they are not marked, even if a similarly named bank is a lender. A name Member 360 does not have exactly is matched to the closest lender name that starts the same way. To correct anyone, click the <b>Lender</b> or <b>L?</b> mark on their chip; that choice is kept for this Summit. The tiles at the top count segments with a lender, and presenters still missing a bio or headshot.</li>
         <li><b>Print Agenda</b> prints the running order. The segments also go into the event app&rsquo;s sessions file in place of a single General Sessions block.</li>
+        <li><b>Final</b>, on each segment, is ticked when its title and speakers are set. MISMO Media then makes its LinkedIn graphic with the title and each speaker&rsquo;s headshot, name, title and company. If anything changes after that (a speaker, a title, a new headshot), the graphic follows. A speaker with no headshot yet shows on the mark (for example <b>Final (1 Headshot Missing)</b>). Untick it to take the segment back.</li>
         <li><b>On Website</b>, on each segment, puts that segment on the website&rsquo;s agenda: its time, title, description and sponsor, and each speaker&rsquo;s name, title, company, headshot and bio (never an email or a note). The bio is the one on their People row (from the speaker form, or typed in), sent as plain text (any sentence with an email address in it is left out), up to 5,000 characters; MyMISMO shows it behind a <b>View Bio</b> button on General Sessions speakers, and a speaker with no bio simply has no button. A bio added or changed on People reaches the website and MyMISMO on its own. Tick only the segments that are ready; the rest stay off until you tick them, so the agenda can go up a few segments at a time. Changes to a ticked segment reach the website on their own, usually within about five minutes, and unticking it takes it off. <b>Mark All for the Website Agenda</b> at the top ticks every segment at once, and the <b>On the Website Agenda</b> figure shows how many are on. Each summit, and General Sessions and the Workshop, are marked separately.</li>
       </ul>
       <h4>The Workshop</h4>
@@ -25707,6 +25708,8 @@ html.hq-wide #app-people .v2-c{display:flex;flex-direction:column;gap:10px;min-w
 #app-grid #grid-web.on{background:var(--good,#1f7a4d);border-color:var(--good,#1f7a4d);color:#fff}
 #app-gs .gs-web-on,#app-wk .gs-web-on{background:var(--good,#1f7a4d);border-color:var(--good,#1f7a4d);color:#fff}
 :is(#app-gs,#app-wk) .gs-webpick.on{color:var(--good,#1f7a4d);font-weight:600}
+:is(#app-gs,#app-wk) .gs-finalpick.on{color:var(--accent);font-weight:700}
+:is(#app-gs,#app-wk) .gs-finalpick.on.warn{color:var(--warn-ink,#8a5a00)}
 #app-people .v2-pager{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;color:var(--ink-2)}
 #app-people .v2-pg-n{flex:1 1 auto}
 #app-people .v2-pg-per select{font:inherit;padding:5px 8px;border:1px solid var(--line-2);border-radius:5px;background:var(--surface);color:var(--ink);margin-left:4px}
@@ -32215,7 +32218,7 @@ async function save(){
   if(!gsRead){ paintSaved('Not saved \u2014 still loading, try again in a moment'); return; }   /* Jonna, 2026-10-31 */
   const body=JSON.parse(JSON.stringify(doc)), from=seen; seen=JSON.parse(JSON.stringify(body));
   try{ await db.doc('schedule/'+C.p+'-'+vid).set(body, {base:from}); dirty=false; savedAt=Date.now(); paintSaved('Saved');
-    webSync(); if(C.p==='gs') try{ window.dispatchEvent(new Event('hq:web-gs')); }catch(e){} }   /* Nov 23, 2026: a description or title typed in reaches the website without waiting for the page to redraw */
+    webSync(); gfxSync(); if(C.p==='gs') try{ window.dispatchEvent(new Event('hq:web-gs')); }catch(e){} }   /* Nov 23, 2026: a description or title typed in reaches the website without waiting for the page to redraw */
   catch(e){ paintSaved('Not saved — '+((e&&e.message)||'try again')); }
 }
 function paintSaved(t){ const n=$(C.p+'-saved'); if(n) n.textContent=t; }
@@ -32282,6 +32285,48 @@ function webSync(){
     if(JSON.stringify(cur.summits||{})===JSON.stringify(summits)){ webLast=sig; return; }
     try{ await db.doc('feeds/website-agenda').set(Object.assign({updatedAt:new Date().toISOString(), summits}, cur.upcoming? {upcoming:cur.upcoming} : {})); webLast=sig;
       if(C.p==='gs') window.dispatchEvent(new Event('hq:web-gs')); }catch(e){}   /* CN-047: keep upcoming; CN-067: the week's lunches follow General Sessions' lunch */
+  },1500);
+}
+
+/* ---------- final segments, for MISMO Media's LinkedIn graphics (Amy, Dec 1, 2026) ----------
+   Each segment marked Final is written to feeds/session-graphics, keyed "<summit>|<gs or wk>-<segment id>":
+   the summit, the part (General Sessions or Workshop), day, date, start and end, kind, title,
+   sponsor, when and by whom it was marked final, a fingerprint (sig) that changes whenever
+   anything on the graphic changes, and each speaker in running order with their name, title,
+   company, role and headshot (photo: the relay file of the full picture, as on the website
+   agenda; photoUrl when only a link is held; hasPhoto false when there is none yet). Public
+   facts only: no emails, notes or bios. Unticked or deleted, the entry is taken out. MISMO
+   Media reads it and makes the graphic. */
+let gfxT=null, gfxLast;
+function gfxEntries(){
+  const v=venue(), out={};
+  timeline().forEach(r=>{ const it=r.it; if(!it.final) return;
+    const people=(it.people||[]).map(ref=>{ const p=personById(ref.id); if(!p) return null;
+      return {id:p.i, name:p.n||'', title:p.t||'', company:p.c||'', role:ref.role||personRole(it),
+        photo:p.thumb? photoFile(p.i) : '', photoUrl:p.purl||'', hasPhoto:!!(p.thumb||p.purl), photoAt:p.thumb? String(p.thumb).length : 0}; }).filter(Boolean);
+    const e={summit:{id:vid, name:(v&&v.name)||'', city:(v&&v.city)||'', dates:(v&&v.dates)||''},
+      part:C.label, day:C.dayName, date:tuesdayLabel(), start:clock(r.s), end:clock(r.e),
+      kind:it.kind||'', title:it.title||it.kind||'', sponsor:it.sponsor||'', people};
+    e.sig=gfxSig(JSON.stringify(e));
+    people.forEach(x=>{ delete x.photoAt; });
+    e.final=it.final; e.finalBy=it.finalBy||'';
+    out[vid+'|'+segKey(it)]=e; });
+  return out;
+}
+function gfxSig(t){ let h=2166136261; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); }
+function gfxSync(){
+  clearTimeout(gfxT); gfxT=setTimeout(async()=>{
+    if(!db || !vid || !doc || !gsRead) return;
+    const finals=(doc.items||[]).filter(it=>it.final);
+    if(finals.some(it=>(it.people||[]).length) && !people().length) return;   /* never before the speakers have loaded */
+    const mine=gfxEntries(), sig=JSON.stringify(mine);
+    if(sig===gfxLast) return;
+    let cur={}; try{ const s=await db.doc('feeds/session-graphics').get(); cur=(s.exists&&s.data())||{}; }catch(e){ return; }
+    const all=Object.assign({},cur.sessions||{}), pre=vid+'|'+C.p+'-';
+    Object.keys(all).forEach(k=>{ if(k.indexOf(pre)===0) delete all[k]; });
+    Object.assign(all,mine);
+    if(JSON.stringify(cur.sessions||{})===JSON.stringify(all)){ gfxLast=sig; return; }
+    try{ await db.doc('feeds/session-graphics').set({updatedAt:new Date().toISOString(), sessions:all}); gfxLast=sig; }catch(e){}
   },1500);
 }
 
@@ -32366,7 +32411,7 @@ function render(){
   wb.title= allWeb? 'Take every segment off the website\u2019s agenda' : 'Mark every segment to show on the website\u2019s agenda. Or tick On Website on just the ones that are ready.';
   wb.addEventListener('click',()=>{ const to=!allWeb; doc.items.forEach(x=>{ x.web=to; }); touch(); render(); });
   acts.appendChild(add); acts.appendChild(pr); acts.appendChild(wb); acts.appendChild(so);
-  webSync();
+  webSync(); gfxSync();
 
   /* the strip: when it starts and ends, how it lands against the room's hours */
   const tl=timeline();
@@ -32545,13 +32590,31 @@ function card(row, over){
   wc.addEventListener('change',()=>{ it.web=wc.checked; touch(); render(); });
   wm.appendChild(wc); wm.appendChild(document.createTextNode('On Website'));
   r1.appendChild(wm);
+  /* Amy, Dec 1, 2026: "mark general sessions as final and then when I do that, a LI graphic is
+     created with the title and all the panelists' headshots, names, titles, companies". Final
+     sends the segment to MISMO Media (feeds/session-graphics), which makes the LinkedIn graphic. */
+  const noShot=(it.people||[]).map(ref=>personById(ref.id)).filter(p=>p && !(p.thumb||p.purl));
+  const fm=el('label','gs-pin gs-finalpick'+(it.final?' on':'')+(it.final&&noShot.length?' warn':''));
+  const fc=document.createElement('input'); fc.type='checkbox'; fc.checked=!!it.final;
+  fm.title= it.final
+    ? 'Final since '+String(it.final).slice(0,10)+(it.finalBy?' ('+it.finalBy+')':'')+': MISMO Media has it for its LinkedIn graphic. A change here reaches the graphic too. Untick to take it back.'
+      +(noShot.length? ' Still missing a headshot: '+noShot.map(p=>p.n).join(', ')+'.' : '')
+    : 'Tick when the title and speakers are final: MISMO Media makes the LinkedIn graphic with the title and each speaker\u2019s headshot, name, title and company.'
+      +(noShot.length? ' Still missing a headshot: '+noShot.map(p=>p.n).join(', ')+'.' : '');
+  fc.addEventListener('change',()=>{
+    if(fc.checked){ let who=''; try{ const ss=window.ResourcesSession&&window.ResourcesSession.current(); who=(ss&&ss.name)||''; }catch(e){}
+      it.final=new Date().toISOString(); it.finalBy=who; }
+    else { delete it.final; delete it.finalBy; }
+    touch(); render(); });
+  fm.appendChild(fc); fm.appendChild(document.createTextNode(it.final && noShot.length? 'Final ('+noShot.length+' Headshot'+(noShot.length>1?'s':'')+' Missing)' : 'Final'));
+  r1.appendChild(fm);
   const tools=el('div','gs-tools');
   const up=el('button',null,'▲'); up.type='button'; up.title='Move up'; up.disabled=row.i===0;
   up.addEventListener('click',()=>{ moveTo(it.id,row.i-1); });
   const dn=el('button',null,'▼'); dn.type='button'; dn.title='Move down'; dn.disabled=row.i===doc.items.length-1;
   dn.addEventListener('click',()=>{ moveTo(it.id,row.i+2); });
   const cp=el('button',null,'⧉'); cp.type='button'; cp.title='Duplicate';
-  cp.addEventListener('click',()=>{ const n=Object.assign(JSON.parse(JSON.stringify(it)),{id:uid(),people:[],at:'',web:false}); doc.items.splice(row.i+1,0,n); touch(); render(); });
+  cp.addEventListener('click',()=>{ const n=Object.assign(JSON.parse(JSON.stringify(it)),{id:uid(),people:[],at:'',web:false}); delete n.final; delete n.finalBy; doc.items.splice(row.i+1,0,n); touch(); render(); });
   const del=el('button',null,'✕'); del.type='button'; del.title='Delete this segment';
   let armed=false;
   del.addEventListener('click',()=>{ if(!armed){ armed=true; del.classList.add('armed'); del.title='Click again to delete'; setTimeout(()=>{ armed=false; del.classList.remove('armed'); },2500); return; }
@@ -32849,7 +32912,7 @@ function attach(){
   const pick=$('venue-pick'); if(pick) pick.addEventListener('change',()=>setTimeout(tryAttach,50));
   window.addEventListener('hq:schedule',tryAttach);
   if(C.p==='gs') window.addEventListener('hq:schedule',()=>{ try{ webSync(); }catch(e){} });   /* CN-066: a menu typed in Hotel Specs reaches the breaks on the website's agenda */
-  window.addEventListener('hq:people',()=>{ try{ webSync(); }catch(e){} });   /* CN-036: a bio (or title, company, headshot) changed on People reaches the website's agenda */
+  window.addEventListener('hq:people',()=>{ try{ webSync(); gfxSync(); }catch(e){} });   /* a headshot added on People reaches a final segment's graphic too */   /* CN-036: a bio (or title, company, headshot) changed on People reaches the website's agenda */
   let n=0; const iv=setInterval(()=>{ tryAttach(); if(vid || ++n>40) clearInterval(iv); },500);
   window.addEventListener('beforeunload',()=>{ if(dirty) save(); });
   /* coming to the tab redraws it, so the room and hours follow the Schedule */
