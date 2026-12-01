@@ -538,6 +538,43 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 46. Final on a segment sends it to MISMO Media for its LinkedIn graphic (Amy, Dec 1, 2026) */
+  await check('A Final segment reaches MISMO Media for its LinkedIn graphic', async () => {
+    const s = await open(opts());
+    await s.page.evaluate(async () => { const db = await window.claude.use('db');
+      await db.doc('people/fx-a').set({ i: 'fx-a', n: 'Pat Panel', e: 'pat@example.org', t: 'CTO', c: 'Sample Bank', thumb: 'data:image/png;base64,iVBORw0KGgo=',
+        st: { nola: { on: true, role: 'speaker', ses: ['gs-p1'] } } });
+      await db.doc('people/fx-b').set({ i: 'fx-b', n: 'Lee Lender', e: 'lee@example.org', t: 'SVP', c: 'Sample Lending', st: { nola: { on: true, role: 'speaker', ses: ['gs-p1'] } } });
+      await db.doc('schedule/gs-nola').set({ start: '09:00', end: '16:30', items: [
+        { id: 'p1', kind: 'Panel', title: 'Data That Moves', dur: 45, people: [{ id: 'fx-a', role: 'Moderator' }, { id: 'fx-b', role: 'Panelist' }] },
+        { id: 'p2', kind: 'Keynote', title: 'Not Ready Yet', dur: 30, people: [] }] }); });
+    await s.page.waitForTimeout(3000); await s.page.reload(); await s.page.waitForTimeout(5000);
+    await s.page.evaluate(() => window.__hqGo('gs')); await s.page.waitForTimeout(4000);
+    expect(!s.store['feed-session-graphics'], 'something went to MISMO Media before anything was final');
+    const tick = n => s.page.evaluate(n => { const c = [...document.querySelectorAll('#app-gs .gs-item')][n];
+      [...c.querySelectorAll('label')].find(l => /^Final/.test(l.textContent.trim())).querySelector('input').click(); }, n);
+    await tick(0); await s.page.waitForTimeout(5000);
+    const g = () => (((s.store['feed-session-graphics'] || {}).doc || {}).sessions) || {};
+    let e = g()['nola|gs-p1'];
+    expect(e && Object.keys(g()).length === 1 && e.title === 'Data That Moves' && e.part === 'General Sessions' && e.start === '9:00 AM' && e.end === '9:45 AM' && e.summit.id === 'nola' && e.final && e.sig,
+      'the final segment did not reach MISMO Media: ' + JSON.stringify(g()).slice(0, 400));
+    expect(e.people.length === 2 && e.people[0].name === 'Pat Panel' && e.people[0].title === 'CTO' && e.people[0].company === 'Sample Bank' && e.people[0].role === 'Moderator'
+      && e.people[0].hasPhoto && e.people[0].photo && e.people[1].hasPhoto === false && !JSON.stringify(e).includes('@'),
+      'the speakers are not right, or an email went out: ' + JSON.stringify(e.people));
+    const lab = await s.page.evaluate(() => [...document.querySelectorAll('#app-gs .gs-finalpick')][0].textContent.trim());
+    expect(/Final \(1 Headshot Missing\)/.test(lab), 'the missing headshot does not show on the mark: ' + lab);
+    /* a change after Final follows, with a new fingerprint */
+    const sig0 = e.sig;
+    await s.page.evaluate(() => { const t = [...document.querySelectorAll('#app-gs .gs-title')][0]; t.value = 'Data That Moves Markets'; t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); });
+    await s.page.waitForTimeout(5000);
+    e = g()['nola|gs-p1'];
+    expect(e && e.title === 'Data That Moves Markets' && e.sig !== sig0, 'a change after Final did not reach MISMO Media: ' + JSON.stringify(e && { t: e.title, sig: e.sig, sig0 }));
+    /* unticked, it is taken out */
+    await tick(0); await s.page.waitForTimeout(5000);
+    expect(Object.keys(g()).length === 0, 'unticking Final did not take it out: ' + JSON.stringify(g()).slice(0, 200));
+    noErrors(s.errs); await s.close();
+  });
+
   /* 16. A sponsor's event app step: Vanessa's, and it ticks */
   await check('Sponsors have an event app step for Vanessa', async () => {
     const store = { 'portal-applications': { docs: { 'P-1': { appNo: 'P-1', company: 'Sample Sponsor Co', contactEmail: 'pat@sponsor.example', contactName: 'Pat Sponsor', status: 'Approved', level2027: 'GOLD', event: 'Winter 2027', opportunity: 'Breakfast' } } } };
