@@ -1569,7 +1569,7 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     n = await nums();
     /* polo: 15 + (-3 packed) + (-1 packed back) + 1 returned = 12 storage; 5 + 3 - 2 - 1 + 1 = 6 trunk; 20 - 2 = 18 on hand */
     expect(n[0].st === '12' && n[0].tr === '6' && n[0].oh === '18' && n[1].tr === '1', 'the numbers did not follow every move: ' + JSON.stringify(n));
-    expect(/Recorded for/i.test(await page.locator('#tki-moves').textContent()) && (await page.locator('#tki-moves li').count()) === f.moves.filter(x => x.summit === sid).length, 'the moves for this summit are not listed');
+    expect(/Recorded/i.test(await page.locator('#tki-moves').textContent()) && (await page.locator('#tki-moves li').count()) === f.moves.filter(x => x.summit === sid).length, 'the moves for this summit are not listed');
     /* a bad amount records nothing */
     await page.fill('#tki-qty', '0'); await page.click('#tki-rec button[data-kind=packed]'); await page.waitForTimeout(800);
     expect(s.store['feed-trunk-merch'].moves.length === 6 && /whole number/.test(await page.locator('#tki-msg').innerText()), 'a 0 was recorded');
@@ -1577,6 +1577,66 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     /* both feeds on System Health */
     const rows = await page.evaluate(async () => (await window.__hqHealth.run()).rows.filter(r => r.key === 'inv-in' || r.key === 'inv-out').map(r => r.key + ':' + r.level + ':' + r.line));
     expect(rows.length === 2 && rows.every(r => /:ok:/.test(r)) && /2 items, 1 to reorder/.test(rows[0]) && /6 moves/.test(rows[1]), 'System Health does not show both feeds: ' + rows.join(' | '));
+    noErrors(s.errs); await s.close();
+  });
+
+  /* 48. The Inventory both ways (CN-139, Jonna Dec 1, 2026): Bernie adds items with his counts here, and Amy's
+        adds and takes in MISMO Media show here; everything added up from both records the same way */
+  await check('Trunk Inventory both ways: Bernie\'s counts here, Amy\'s changes from MISMO Media (CN-139)', async () => {
+    let INV = null;
+    const s = await open(opts({ relay: async (r, name, method) => {
+      if (!/\/marketing-hq\/data\/feed-merch-inventory/.test(r.request().url())) return false;
+      if (!INV) { await r.fulfill({ status: 404, body: '{}' }); return true; }
+      await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: INV, sha: 'm1' }) }); return true; } }));
+    const { page } = s;
+    page.on('dialog', d => d.accept());
+    await page.evaluate(() => window.__hqGo('trunk')); await page.waitForTimeout(3000);
+    expect(/Add an Item/.test(await page.locator('#tki-body').innerText()), 'with nothing yet, the Inventory does not say to add an item');
+    /* Bernie's starting count */
+    await page.click('#tki-additem');
+    await page.fill('#tki-nname', 'Peter Millar Polo'); await page.fill('#tki-nkind', 'Polo'); await page.fill('#tki-nsize', 'L');
+    await page.fill('#tki-ncount', '24'); await page.fill('#tki-nre', '10');
+    await page.click('#tki-newf button[type=submit]'); await page.waitForTimeout(2500);
+    let f = s.store['feed-trunk-merch'];
+    const it = f && f.items && f.items[0];
+    expect(it && /^hq-/.test(it.id) && it.name === 'Peter Millar Polo' && it.kind === 'Polo' && it.size === 'L' && it.reorderAt === 10 && it.by === 'Test Person'
+      && f.moves.length === 1 && f.moves[0].kind === 'count' && f.moves[0].qty === 24 && f.moves[0].item === it.id && f.moves[0].summit === '',
+      'the new item and its starting count were not saved: ' + JSON.stringify(f));
+    const nums = () => page.evaluate(() => [...document.querySelectorAll('#tki-body tbody tr')].map(tr => tr.dataset.id + ':' + tr.querySelector('[data-c=storage]').innerText + '/' + tr.querySelector('[data-c=trunk]').innerText + '/' + tr.querySelector('[data-c=hand]').innerText));
+    expect((await nums())[0] === it.id + ':24/0/24', 'the starting count does not show: ' + (await nums()));
+    /* Bernie packs 5 for the summit and takes 2 out of the inventory */
+    await page.selectOption('#tki-item', it.id); await page.fill('#tki-qty', '5'); await page.click('#tki-rec button[data-kind=packed]'); await page.waitForTimeout(2000);
+    await page.fill('#tki-qty', '2'); await page.click('#tki-rec button[data-kind=removed]'); await page.waitForTimeout(2000);
+    expect((await nums())[0] === it.id + ':17/5/22', 'Packed and Taken Out did not follow: ' + (await nums()));
+    /* MISMO Media publishes both records' sums and Amy's own changes: she adds 12 she ordered and a tote bag */
+    f = s.store['feed-trunk-merch'];
+    const pnow = await page.evaluate(() => Date.now());
+    INV = { updatedAt: new Date(pnow + 60000).toISOString(), source: 'MISMO Media',
+      items: [{ id: it.id, name: 'Peter Millar Polo', kind: 'Polo', size: 'L', onHand: 34, inStorage: 29, inTrunk: 5, reorderAt: 10, low: false },
+              { id: 'tote', name: 'Tote Bag', kind: 'Bag', size: '', onHand: 30, inStorage: 30, inTrunk: 0, reorderAt: null, low: false }],
+      moves: [{ id: 'mm-1', item: it.id, qty: 12, kind: 'added', summit: '', at: new Date(pnow - 2000).toISOString(), by: 'Amy Moses', note: 'New order' },
+              { id: 'mm-2', item: 'tote', qty: 30, kind: 'count', summit: '', at: new Date(pnow - 1000).toISOString(), by: 'Amy Moses', note: '' }] };
+    await page.click('#tki-refresh'); await page.waitForTimeout(2500);
+    let n = await nums();
+    expect(n.length === 2 && n.includes(it.id + ':29/5/34') && n.includes('tote:30/0/30'), 'Amy\'s changes from MISMO Media did not show: ' + n.join(' '));
+    const txt = await page.locator('#tki-moves').innerText();
+    expect(/Added 12 Peter Millar Polo \(L\), Amy Moses/.test(txt) && /in MISMO Media/.test(txt) && /Taken Out 2/.test(txt), 'the list does not show both sides\' changes: ' + txt.slice(0, 400));
+    /* a recount here sets the total; MISMO Media reads it from the same record */
+    await page.selectOption('#tki-item', 'tote'); await page.fill('#tki-qty', '28'); await page.click('#tki-rec button[data-kind=count]'); await page.waitForTimeout(2000);
+    n = await nums();
+    expect(n.includes('tote:28/0/28'), 'Count Is did not set the total: ' + n.join(' '));
+    f = s.store['feed-trunk-merch'];
+    expect(f.moves.length === 4 && f.moves[3].kind === 'count' && f.moves[3].qty === 28 && f.moves[3].item === 'tote', 'the recount was not saved: ' + JSON.stringify(f.moves[3]));
+    /* Undo puts the count back */
+    await page.evaluate(() => window.__hqUndo.undo()); await page.waitForTimeout(2000);
+    n = await nums();
+    expect(n.includes('tote:30/0/30') && s.store['feed-trunk-merch'].moves.length === 5, 'Undo did not count it back: ' + n.join(' '));
+    /* a duplicate item is not added twice */
+    await page.click('#tki-additem'); await page.fill('#tki-nname', 'peter millar polo'); await page.fill('#tki-nsize', 'L'); await page.fill('#tki-ncount', '3');
+    await page.click('#tki-newf button[type=submit]'); await page.waitForTimeout(800);
+    expect(s.store['feed-trunk-merch'].items.length === 1 && /already on the list/.test(await page.locator('#tki-msg').innerText()), 'the same item was added twice');
+    const h = await page.evaluate(async () => (await window.__hqHealth.run()).rows.filter(r => r.key === 'inv-in').map(r => r.level + ':' + r.line).join(''));
+    expect(/^ok:/.test(h) && /Amy’s changes \(2\) are added in/.test(h), 'System Health does not show Amy\'s changes coming in: ' + h);
     noErrors(s.errs); await s.close();
   });
 
