@@ -1518,6 +1518,68 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     s.errs.length = 0; await s.close();
   });
 
+  /* 47. The Trunk's Inventory (CN-138, approved by Jonna Dec 1, 2026): MISMO Media's counts read only; Bernie's
+        Packed, Given Out and Returned each added to feed-trunk-merch in the notice's shape and never changed */
+  await check('Trunk Inventory: MISMO Media counts, moves kept in feed-trunk-merch (CN-138)', async () => {
+    const INV = { updatedAt: '2026-11-01T10:00:00.000Z', source: 'MISMO Media', items: [
+      { id: 'polo-navy-l', name: 'Peter Millar Polo', kind: 'Polo', size: 'L', onHand: 20, inStorage: 15, inTrunk: 5, reorderAt: 10, low: false },
+      { id: 'tote-navy', name: 'Tote Bag', kind: 'Bag', size: '', onHand: 6, inStorage: 6, inTrunk: 0, reorderAt: 8, low: true }] };
+    let invWrites = 0;
+    const store = { 'feed-trunk-merch': { updatedAt: '2026-10-20T12:00:00.000Z', moves: [
+      { id: 'mv-old', item: 'polo-navy-l', qty: 2, kind: 'packed', summit: 'nola', at: '2026-10-20T12:00:00.000Z', by: 'Bernie Jordan', note: '' }] } };
+    const s = await open(opts({ store, relay: async (r, name, method) => {
+      if (!/\/marketing-hq\/data\/feed-merch-inventory/.test(r.request().url())) return false;
+      if (method !== 'GET') { invWrites++; await r.fulfill({ status: 403, body: '{}' }); return true; }
+      await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: INV, sha: 'm1' }) }); return true; } }));
+    const { page } = s;
+    page.on('dialog', d => d.accept());
+    await page.evaluate(() => window.__hqGo('trunk')); await page.waitForTimeout(3000);
+    const nums = () => page.evaluate(() => [...document.querySelectorAll('#tki-body tbody tr')].map(tr => ({ id: tr.dataset.id,
+      st: tr.querySelector('[data-c=storage]').innerText, tr: tr.querySelector('[data-c=trunk]').innerText, oh: tr.querySelector('[data-c=hand]').innerText,
+      re: /Reorder/i.test(tr.querySelector('.ro').textContent) })));
+    let n = await nums();
+    expect(n.length === 2 && n[0].st === '15' && n[0].tr === '5' && n[0].oh === '20' && !n[0].re && n[1].re, 'the inventory did not show MISMO Media\'s counts and Reorder: ' + JSON.stringify(n));
+    const head = await page.evaluate(() => [...document.querySelectorAll('#tki-body th')].map(t => t.innerText.trim()).join('|'));
+    expect(/In Storage\|In the Trunk\|On Hand\|Reorder/i.test(head), 'the columns are not In Storage, In the Trunk, On Hand, Reorder: ' + head);
+    const sid = await page.evaluate(() => document.getElementById('venue-pick').value);
+    /* Packed 3 polos */
+    await page.selectOption('#tki-item', 'polo-navy-l'); await page.fill('#tki-qty', '3'); await page.fill('#tki-note', 'For the registration desk');
+    await page.click('#tki-rec button[data-kind=packed]'); await page.waitForTimeout(2500);
+    let f = s.store['feed-trunk-merch'];
+    expect(f && f.moves.length === 2 && f.moves[0].id === 'mv-old', 'the earlier move was not kept: ' + JSON.stringify(f));
+    const m = f.moves[1];
+    expect(JSON.stringify(Object.keys(m).sort()) === JSON.stringify(['at', 'by', 'id', 'item', 'kind', 'note', 'qty', 'summit']) && m.item === 'polo-navy-l' && m.qty === 3
+      && m.kind === 'packed' && m.summit === sid && !isNaN(Date.parse(m.at)) && m.by === 'Test Person' && m.note === 'For the registration desk' && f.updatedAt,
+      'the move is not in the notice\'s shape: ' + JSON.stringify(m));
+    n = await nums();
+    expect(n[0].st === '12' && n[0].tr === '8' && n[0].oh === '20', 'the numbers did not follow the Packed move: ' + JSON.stringify(n[0]));
+    /* someone else records a move meanwhile; this page's next move keeps it */
+    s.external('feed-trunk-merch', st => { st['feed-trunk-merch'] = Object.assign({}, st['feed-trunk-merch'], { moves: st['feed-trunk-merch'].moves.concat([
+      { id: 'mv-other', item: 'tote-navy', qty: 1, kind: 'packed', summit: sid, at: '2026-11-01T13:00:00.000Z', by: 'Amy Moses', note: '' }]) }); });
+    await page.fill('#tki-qty', '2'); await page.click('#tki-rec button[data-kind=used]'); await page.waitForTimeout(2500);
+    await page.fill('#tki-qty', '1'); await page.click('#tki-rec button[data-kind=returned]'); await page.waitForTimeout(2500);
+    f = s.store['feed-trunk-merch'];
+    expect(f.moves.length === 5 && f.moves.some(x => x.id === 'mv-other') && f.moves[3].kind === 'used' && f.moves[4].kind === 'returned',
+      'a teammate\'s move was lost or a move is missing: ' + JSON.stringify(f.moves.map(x => x.id + ':' + x.kind)));
+    expect(f.moves.every(x => x.qty > 0 && ['packed', 'used', 'returned'].includes(x.kind)), 'a move has a bad qty or kind');
+    /* Undo puts the Returned right with a new Packed move; nothing is taken out */
+    await page.evaluate(() => window.__hqUndo.undo()); await page.waitForTimeout(2500);
+    f = s.store['feed-trunk-merch'];
+    expect(f.moves.length === 6 && f.moves[5].kind === 'packed' && f.moves[5].qty === 1 && /^Undo of/.test(f.moves[5].note), 'Undo did not add the opposite move: ' + JSON.stringify(f.moves[5]));
+    n = await nums();
+    /* polo: 15 + (-3 packed) + (-1 packed back) + 1 returned = 12 storage; 5 + 3 - 2 - 1 + 1 = 6 trunk; 20 - 2 = 18 on hand */
+    expect(n[0].st === '12' && n[0].tr === '6' && n[0].oh === '18' && n[1].tr === '1', 'the numbers did not follow every move: ' + JSON.stringify(n));
+    expect(/Recorded for/i.test(await page.locator('#tki-moves').textContent()) && (await page.locator('#tki-moves li').count()) === f.moves.filter(x => x.summit === sid).length, 'the moves for this summit are not listed');
+    /* a bad amount records nothing */
+    await page.fill('#tki-qty', '0'); await page.click('#tki-rec button[data-kind=packed]'); await page.waitForTimeout(800);
+    expect(s.store['feed-trunk-merch'].moves.length === 6 && /whole number/.test(await page.locator('#tki-msg').innerText()), 'a 0 was recorded');
+    expect(!invWrites, 'MISMO Media\'s inventory was written to');
+    /* both feeds on System Health */
+    const rows = await page.evaluate(async () => (await window.__hqHealth.run()).rows.filter(r => r.key === 'inv-in' || r.key === 'inv-out').map(r => r.key + ':' + r.level + ':' + r.line));
+    expect(rows.length === 2 && rows.every(r => /:ok:/.test(r)) && /2 items, 1 to reorder/.test(rows[0]) && /6 moves/.test(rows[1]), 'System Health does not show both feeds: ' + rows.join(' | '));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
