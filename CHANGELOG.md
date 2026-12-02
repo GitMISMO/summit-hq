@@ -4,7 +4,7 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-01
 
-- The Trunk's Inventory now works both ways with MISMO Media (CN-139). Bernie starts it here with + Add an Item and how many he has of each; either side can record Added, Taken Out or Count Is, Bernie still records Packed, Given Out and Returned for a summit, and Amy's changes in MISMO Media show here (marked in MISMO Media) as his show there. Both sides add up both records the same way, so the numbers match
+- The Trunk's Inventory now works both ways with MISMO Media (CN-141). Bernie starts it here with + Add an Item and how many he has of each; either side can record Added, Taken Out or Count Is, Bernie still records Packed, Given Out and Returned for a summit, and Amy's changes in MISMO Media show here (marked in MISMO Media) as his show there. Both sides add up both records the same way, so the numbers match
 - The Trunk: Inventory (CN-138). One overall count of MISMO merch, the same one Amy sees in MISMO Media: each item with In Storage, In the Trunk, On Hand and Reorder when low. Bernie records Packed, Given Out and Returned for an item and a summit, and MISMO Media takes each into its counts. Items are added and counted in MISMO Media. Both feeds are on System Health
 - General Sessions and Workshop: a Final mark on each segment (Amy). Ticked, the segment's title, time and speakers (headshot, name, title, company) go to MISMO Media for its LinkedIn graphic, and any later change follows; a missing headshot shows on the mark
 
