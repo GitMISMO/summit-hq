@@ -1580,9 +1580,9 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
-  /* 48. The Inventory both ways (CN-139, Jonna Dec 1, 2026): Bernie adds items with his counts here, and Amy's
+  /* 48. The Inventory both ways (CN-141, Jonna Dec 1, 2026): Bernie adds items with his counts here, and Amy's
         adds and takes in MISMO Media show here; everything added up from both records the same way */
-  await check('Trunk Inventory both ways: Bernie\'s counts here, Amy\'s changes from MISMO Media (CN-139)', async () => {
+  await check('Trunk Inventory both ways: Bernie\'s counts here, Amy\'s changes from MISMO Media (CN-141)', async () => {
     let INV = null;
     const s = await open(opts({ relay: async (r, name, method) => {
       if (!/\/marketing-hq\/data\/feed-merch-inventory/.test(r.request().url())) return false;
