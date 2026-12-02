@@ -6221,7 +6221,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
       <div class="tkp-acts"><span>Press a packed line to change it or take it out.</span><button type="button" class="btn ghost" id="tkp-empty-btn" hidden>Empty the Trunk</button></div>
     </div>
   </section>
-  <!-- CN-138 / CN-139 (approved by Jonna Dec 1, 2026): one overall inventory of MISMO merch, kept both
+  <!-- CN-138 / CN-141 (approved by Jonna Dec 1, 2026): one overall inventory of MISMO merch, kept both
        ways. Bernie starts it with his counts here; Amy adds and takes in MISMO Media; each side shows the other's. -->
   <section class="tki" id="tk-inv" aria-label="Inventory">
     <div class="tkl-hd">
@@ -7284,7 +7284,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 
 <script>
 /* ============================================================
-   THE TRUNK: INVENTORY (CN-138, made two-way by CN-139; approved by Jonna Dec 1, 2026)
+   THE TRUNK: INVENTORY (CN-138, made two-way by CN-141; approved by Jonna Dec 1, 2026)
    ------------------------------------------------------------
    One overall inventory of MISMO merch, kept both ways with no third system (Jonna, Dec 1:
    "it's a two way street and it begins with Bernie putting in the total he has ... then if Amy
@@ -7300,7 +7300,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
    MISMO Media's record (Amy), read only here with the viewer's own sign-in:
      relay marketing-hq/data/feed-merch-inventory
      {updatedAt, source, items:[{id, name, kind, size, onHand, inStorage, inTrunk, reorderAt, low}],
-      moves:[ ...the same shape... ]}                (moves: MISMO Media's own, from CN-139)
+      moves:[ ...the same shape... ]}                (moves: MISMO Media's own, from CN-141)
    Move kinds, and what each does to an item (both sides add up all moves from both records,
    oldest first by at, then id):
      count    qty = how many there are now (0 or more), trunk included: storage = qty less what is
@@ -7630,7 +7630,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
   if(window.__hqEvery) window.__hqEvery(15*60000, ()=>{ if(shown()) refresh(true); });
   setTimeout(()=>{ if(shown()) refresh(false); else paint(); if(S.queue.length || S.iqueue.length) flushQueue(); }, 1500);
 
-  /* ---------- System Health: both records (CN-138, CN-139) ---------- */
+  /* ---------- System Health: both records (CN-138, CN-141) ---------- */
   async function health(){
     const out=[];
     await readInv(false);
@@ -7640,7 +7640,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
     else if(!S.inv) out.push({key:'inv-in', title:'MISMO Merch Inventory (from MISMO Media)', level:'off', line:'MISMO Media hasn’t published the merch inventory yet (relay marketing-hq feed-merch-inventory).'});
     else { const low=rows().filter(x=>x.low).length;
       out.push({key:'inv-in', title:'MISMO Merch Inventory (from MISMO Media)', level:'ok', line:S.inv.items.length+' item'+(S.inv.items.length===1?'':'s')+(low? ', '+low+' to reorder' : '')+'. Last changed '+(when(S.inv.updatedAt)||'(no date)')+'.'
-        +(ledger()? ' Amy’s changes ('+S.inv.moves.length+') are added in.' : ' MISMO Media doesn’t publish Amy’s own changes yet (CN-139), so its totals are used as they stand.')}); }
+        +(ledger()? ' Amy’s changes ('+S.inv.moves.length+') are added in.' : ' MISMO Media doesn’t publish Amy’s own changes yet (CN-141), so its totals are used as they stand.')}); }
     await readMoves(false);
     const oldest=S.queue.concat(S.iqueue).map(m=>m.at).sort()[0], age=oldest? (Date.now()-Date.parse(oldest))/60000 : 0;
     if((S.queue.length || S.iqueue.length) && age>=5) out.push({key:'inv-out', title:'Trunk Merch Moves (to MISMO Media)', level:'bad', since:oldest,
