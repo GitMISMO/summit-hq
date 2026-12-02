@@ -1376,6 +1376,13 @@ input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-
 .info-av::placeholder{color:var(--ink-3);opacity:.6}
 .info-none{font-family:var(--mono);font-size:9px;color:var(--ink-3);opacity:.7;text-align:center}
 .info-avwrap{display:block;min-width:0}
+/* Jonna, 2026-12-02: a day's own seat count beside its set-up */
+.info-surow{display:flex;gap:2px;align-items:center;min-width:0}
+.info-surow .info-setup{flex:1 1 auto;width:auto}
+.info-seats{flex:0 0 38px;width:38px;font-family:var(--mono);font-size:9.5px;padding:1px 3px;text-align:right;
+  border:1px solid var(--line-2);border-radius:2px;background:var(--surface);color:var(--ink-2);min-width:0}
+.info-seats::placeholder{color:var(--ink-3);opacity:.7}
+.info-seats.hand{border-color:var(--ink-3);font-weight:600}
 select.info-av{cursor:pointer;color:var(--ink-2)}
 select.info-av.av-unset,select.info-av.av-none{color:var(--ink-3)}
 .board.tighter .info-setup,.board.tighter .info-av{font-size:9px;padding:0 3px}
@@ -8225,6 +8232,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       <ul>
         <li><b>Drag</b> a session to move it to another room or time. Locked sessions stay where they are.</li>
         <li>Each room shows its capacity from the hotel contract, so a session too big for its room stands out.</li>
+        <li>Each day&rsquo;s <b>Set-up &middot; AV</b> column sets how the room is laid out that day, with the seats beside it. The seats come from the hotel&rsquo;s capacity chart; when a day holds a different number (La Salle A in rounds for 180 on Monday, say, or a Double U for 50 on Wednesday), type it in the box next to the set-up. It counts for that day and that set-up only; change the set-up or clear the box and the chart&rsquo;s number comes back.</li>
         <li><b>Arrangement Options</b> builds a clean week that respects every request and keeps sessions that should not overlap apart.</li>
         <li><b>Held for Next Summit</b> keeps a note about a future Summit (&ldquo;these two should never run together&rdquo;) without changing the week in front of you.</li>
         <li><b>Rooms</b> change every Summit. Add A Summit makes the first pass from the hotel contract, and the <b>Rooms</b> card lets you add, rename, remove or update a room, the days it is held and what it is used for (Workgroup, General Sessions, Breakfast, Staff Office and so on).</li>
@@ -13037,6 +13045,28 @@ function setRoomAvOn(roomId, day, val){
   if(val) r.avBy[day]=val; else delete r.avBy[day];
   save();
 }
+/* Jonna, 2026-12-02: "need ability to change La Salle A capacity per day — on Monday it's
+   180 rounds, on Wednesday/Thursday it's double U 50". A day can carry its own seat count,
+   kept with the set-up it was given for: seatsBy[day] = {su, n}. Change that day's set-up
+   and the hotel chart's number comes back until a new count is typed. */
+function daySeats(r, day, su){
+  const x=((r&&r.seatsBy)||{})[day];
+  return x && x.n>0 && x.su===(su||roomSetupOn(r, day)) ? x.n : 0;
+}
+function setRoomSeatsOn(roomId, day, val){
+  const r=roomById(roomId); if(!r) return;
+  const t=String(val==null?'':val).replace(/[^0-9]/g,''), n=t===''? 0 : parseInt(t,10);
+  const su=roomSetupOn(r, day);
+  if(n===daySeats(r, day, su)) return;
+  markUndo();
+  if(!r.seatsBy) r.seatsBy={};
+  if(n>0){
+    r.seatsBy[day]={su, n};
+    /* a day with its own count keeps its set-up: nothing later swaps it for another */
+    applyDaySetup(r, day, su, null, true);
+  } else delete r.seatsBy[day];
+  render(); save();
+}
 function capAt(r, p, day){
   if(!r) return 0;
   if(p && p.capOverride) return p.capOverride;
@@ -13044,7 +13074,8 @@ function capAt(r, p, day){
     || (day ? roomSetupOn(r, day) : null)
     || (p && p.b && BLOCK[p.b] ? roomSetupOn(r, BLOCK[p.b].day) : null)
     || r.setup || 'u';
-  return capOf(r, su) || r.cap || 0;
+  const d = day || (p && p.b && BLOCK[p.b] ? BLOCK[p.b].day : null);
+  return (d ? daySeats(r, d, su) : 0) || capOf(r, su) || r.cap || 0;
 }
 function capFor(r){ return capAt(r, null); }
 /* the biggest the room goes in any set-up — only for "physically impossible" */
@@ -14323,8 +14354,9 @@ function render_(){
         const cur=roomSetupOn(rm, day.id);
         const su=document.createElement('select'); su.className='info-setup';
         su.title=rm.nm+' on '+day.label;
+        const hand=daySeats(rm, day.id, cur);
         Object.entries(SETUPS).forEach(([k,lbl])=>{
-          const n=capOf(rm,k);
+          const n=(k===cur && hand) || capOf(rm,k);
           if(!n && k!=='dblu') return;
           const o=document.createElement('option'); o.value=k;
           o.textContent = lbl + (n? ' \u00b7 '+n : ' \u00b7 set seats');
@@ -14333,7 +14365,20 @@ function render_(){
         });
         su.addEventListener('click',e=>e.stopPropagation());
         su.addEventListener('change',e=>setRoomSetupOn(rm.id, day.id, e.target.value));
-        info.appendChild(su);
+        /* the seats that day: empty uses the hotel chart (or the room's double U count) */
+        const chart=capOf(rm, cur);
+        const st=document.createElement('input');
+        st.type='text'; st.inputMode='numeric'; st.className='info-seats'+(hand?' hand':'');
+        st.value = hand ? String(hand) : ''; st.placeholder = chart ? String(chart) : 'seats';
+        st.setAttribute('aria-label','Seats in '+rm.nm+' on '+day.label);
+        st.title = 'Seats in '+rm.nm+' on '+day.label+' as '+(SETUPS[cur]||cur)
+          +(hand ? ' \u2014 set by hand; clear it to go back to '+(chart? 'the hotel chart ('+chart+')' : 'no count')
+                 : ' \u2014 '+(chart? 'the hotel chart says '+chart+'; type a number if this day differs' : 'type how many fit'));
+        st.addEventListener('click',e=>e.stopPropagation());
+        st.addEventListener('keydown',e=>{ if(e.key==='Enter') st.blur(); });
+        st.addEventListener('change',()=>setRoomSeatsOn(rm.id, day.id, st.value));
+        const row=el('div','info-surow'); row.appendChild(su); row.appendChild(st);
+        info.appendChild(row);
         info.appendChild(avBox(rm, day));
       } else if(rm.role!=='office'){
         const why = rm.held[day.id] ? 'nothing here' : 'not ours';
@@ -16346,7 +16391,7 @@ function glRoomDay(rm, dayId){
   try{ const d=DAYS.find(y=>y.id===dayId), l=d && lunchAt(d, rm);
     if(l && !out.lunch.length){ out.lunch.push(l.nm);
       if(l.nm==='Newcomer Orientation' && cat.newcomer && cat.newcomer.count!=null && (peak==null||cat.newcomer.count>peak)) peak=cat.newcomer.count; } }catch(e){}
-  const setup=roomSetupOn(rm, dayId), cap=capOf(rm, setup);
+  const setup=roomSetupOn(rm, dayId), cap=capAt(rm, null, dayId);
   const used=GL_PARTS.some(([k])=>out[k].length);
   return {parts:out, peak, setup, cap, used, av:roomAvOn(rm, dayId)};
 }

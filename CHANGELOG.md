@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-02
+
+- Schedule: each day's set-up now has its own seats box, so a room can hold a different number from day to day (La Salle A: 180 in rounds on Monday, 50 in a Double U on Wednesday and Thursday). The number counts for that day and set-up only, and the capacity checks, Hotel Specs, the resume and At a Glance all use it. Clear it to go back to the hotel chart.
+
 ## 2026-12-01
 
 - The Trunk's Inventory now works both ways with MISMO Media (CN-141). Bernie starts it here with + Add an Item and how many he has of each; either side can record Added, Taken Out or Count Is, Bernie still records Packed, Given Out and Returned for a summit, and Amy's changes in MISMO Media show here (marked in MISMO Media) as his show there. Both sides add up both records the same way, so the numbers match
