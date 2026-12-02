@@ -1640,6 +1640,45 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 49. A room's seats by day (Jonna, Dec 2, 2026): La Salle A holds 180 in rounds on Monday and
+        50 in a Double U on Wednesday and Thursday — each day's own count, used by the checks */
+  await check('A room can hold a different number of seats each day', async () => {
+    const s = await open(opts());
+    const { page } = s;
+    for (let i = 0; i < 40 && !(await page.evaluate(() => !!window.__scheduleLoaded)); i++) await page.waitForTimeout(500);
+    await page.evaluate(() => window.__hqGo('grid')); await page.waitForTimeout(3000);
+    const boxes = await page.$$eval('.info-seats', els => els.map(e => e.getAttribute('aria-label')));
+    expect(boxes.length > 0, 'no seats box beside the day set-ups');
+    /* the first room and day that has one */
+    const lab = boxes[0];
+    const box = page.locator('.info-seats[aria-label="' + lab + '"]');
+    const chart = await box.getAttribute('placeholder');
+    await box.fill('180'); await box.press('Enter'); await page.waitForTimeout(1200);
+    const again = page.locator('.info-seats[aria-label="' + lab + '"]');
+    expect(await again.inputValue() === '180' && /hand/.test(await again.getAttribute('class')), 'the day\'s seats did not stay: ' + lab);
+    const opt = await again.evaluate(e => e.parentNode.querySelector('.info-setup option:checked').textContent);
+    expect(/180$/.test(opt), 'the set-up does not show the day\'s seats: ' + opt);
+    /* the capacity checks, At a Glance and the resume read it */
+    const used = await page.evaluate(l => { const m = /^Seats in (.+) on (.+)$/.exec(l);
+      const r = ROOMS().find(x => x.nm === m[1]), d = DAYS.find(x => x.label === m[2]);
+      return [capAt(r, null, d.id), glRoomDay(r, d.id).cap]; }, lab);
+    expect(used[0] === 180 && used[1] === 180, 'the capacity in force is not the day\'s seats: ' + used);
+    /* only that day: another day of the same room keeps the chart */
+    const room = lab.replace(/^Seats in /, '').replace(/ on [^ ]+$/, '');
+    const other = boxes.find(b => b !== lab && b.indexOf('Seats in ' + room + ' on ') === 0);
+    if (other) expect(await page.locator('.info-seats[aria-label="' + other + '"]').inputValue() === '', 'another day changed too: ' + other);
+    /* saved with the room */
+    await page.waitForTimeout(1500);
+    const saved = await page.evaluate(async () => { const db = await window.claude.use('db');
+      const d = (await db.doc('schedule/summits').get()).data(); return JSON.stringify(d && d.venues); });
+    expect(/"seatsBy":\{"[a-z]+":\{"su":"[a-z]+","n":180\}/.test(saved || ''), 'the day\'s seats were not saved: ' + String(saved).slice(0, 200));
+    /* clearing it brings the chart back */
+    await again.fill(''); await again.press('Enter'); await page.waitForTimeout(1200);
+    const back = page.locator('.info-seats[aria-label="' + lab + '"]');
+    expect(await back.inputValue() === '' && await back.getAttribute('placeholder') === chart, 'clearing did not bring the chart number back');
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
