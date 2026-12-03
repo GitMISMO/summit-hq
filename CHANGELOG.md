@@ -2,6 +2,11 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-03
+
+- Registration: each registrant is marked First Summit when the daily Aptify email shows no earlier Summit registration for them (in person or virtual, back to Spring 2025, matched by email). A First Summit button beside the category shows only them, each carries a First Summit tag, and Download Excel has a First Summit column (Kelly).
+- People › Board of Directors: + Add a Board Member, for someone joining who is not in Leadership HQ yet (CN-164: the eight incoming members waiting on the Board's Dec 16 vote). They stay on through every refresh from Leadership HQ, show "Joining" with the date, and Leadership HQ's record takes over once it lists them.
+
 ## 2026-12-02
 
 - Schedule: each day's set-up now has its own seats box, so a room can hold a different number from day to day (La Salle A: 180 in rounds on Monday, 50 in a Double U on Wednesday and Thursday). The number counts for that day and set-up only, and the capacity checks, Hotel Specs, the resume and At a Glance all use it. Clear it to go back to the hotel chart.

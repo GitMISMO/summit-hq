@@ -5506,6 +5506,12 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 #app-people .bd-tally{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px 16px 4px}
 #app-people .bd-tally.tt-tally{grid-template-columns:repeat(4,minmax(0,1fr))}
 #app-people .bd-ask{font-size:11.5px;color:var(--ink-3);margin-top:2px} #app-people .bd-ask.ok{color:var(--good)}
+/* CN-164: someone added by hand, joining before Leadership HQ lists them */
+#app-people .bd-addf{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--sunk)}
+#app-people .bd-addf label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--ink-3)}
+#app-people .bd-addf input{padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px}
+#app-people .bd-addf .nm{width:200px} #app-people .bd-addf .co{width:220px} #app-people .bd-addf .dt{width:150px}
+#app-people .bd-addf .msg{flex-basis:100%;font-size:12px;color:var(--bad)}
 #app-people .bd-top{flex-wrap:wrap}
 #app-people .bd-t{border:1px solid var(--line);border-radius:5px;padding:7px 10px;background:var(--surface)}
 #app-people .bd-t b{display:block;font-family:var(--mono);font-size:18px;line-height:1.1;color:var(--ink)}
@@ -7778,6 +7784,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 :is(#app-reg,#app-desk) .ws-chip.ip{background:color-mix(in srgb,var(--s-cur) 16%,transparent);color:var(--ink)}
 :is(#app-reg,#app-desk) .ws-chip.vr{background:color-mix(in srgb,var(--s-prior) 16%,transparent);color:var(--ink)}
 :is(#app-reg,#app-desk) .ws-chip.new{background:var(--ws-sky);color:var(--ws-navy-deep);margin-left:6px}
+:is(#app-reg,#app-desk) .ws-chip.first{background:transparent;border:1px solid var(--ws-sky);color:var(--ink-2);margin-left:6px}
 :is(#app-reg,#app-desk) .ws-muted{color:var(--ink-3)}
 :is(#app-reg,#app-desk) .ws-newlist{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-height:40px;max-height:340px;overflow:auto}
 :is(#app-reg,#app-desk) .ws-newlist li{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:6px;color:var(--ink)}
@@ -8345,7 +8352,8 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li>Registrations come from the Aptify view <b>Event Attendance w/ Prompt</b>, run with the Summit&rsquo;s name so it counts in-person and virtual. Sponsorship dollars come from the Sponsorship Portal&rsquo;s Money tab.</li>
         <li>Each week is kept as it was reported. Cancelled orders drop out of Aptify, so rebuilding an old week from today&rsquo;s export can come out lower.</li>
         <li>The bottom of the tab explains exactly how each number is counted.</li>
-        <li><b>Registrant Lists</b> shows this year&rsquo;s or last year&rsquo;s registrants for the Summit picked. Search, pick In-Person or Virtual and a category, and click a heading to sort. <b>Download Excel</b> saves the list exactly as it shows (those choices and that order) as an Excel file: name, title, company, category, email, format, the date they registered and revenue, with the header row frozen and filters on.</li>
+        <li><b>Registrant Lists</b> shows this year&rsquo;s or last year&rsquo;s registrants for the Summit picked. Search, pick In-Person or Virtual and a category, and click a heading to sort. <b>Download Excel</b> saves the list exactly as it shows (those choices and that order) as an Excel file: name, title, company, category, email, format, the date they registered, revenue and First Summit, with the header row frozen and filters on.</li>
+        <li><b>First Summit</b> marks anyone at their first Summit, worked out each morning from the daily Aptify email, which holds every registration back to the Spring 2025 Summit: no earlier registration there, in person or virtual, matched by email. Press <b>First Summit</b> beside the category to see only them, then <b>Download Excel</b>. Someone who last came before Spring 2025 shows as a first, and a list loaded by hand with Update the Numbers does not carry the mark.</li>
         <li><b>Weekly List to Sponsors.</b> The card under the registrant lists shows when the Friday list to sponsors goes (12:00 PM Eastern, from week 7 through the Friday before the Summit), the email&rsquo;s wording and a preview. Kelly (or anyone who edits Summit HQ) can change the subject and message and press <b>Save</b>; the next Friday&rsquo;s email uses it. Fill-ins: {summit}, {opens}, {count} and {asof}. <b>Send a Test to Me</b> sends it to you only, marked [Test]. Kelly&rsquo;s signature and the line about email addresses are always added.</li>
         <li><b>Sent</b> lists every Friday that went: when, how many sponsors and registrants, and the subject. Click one to see who got it (company, contact and email), the email exactly as it went, and the list that was attached. This is the record instead of copying Jonna and Kelly.</li>
         <li><b>Weekly List to Sponsors</b>, <b>Champion Codes</b> and <b>Next Summit</b> at the top of the page take you straight to those cards.</li>
@@ -8418,7 +8426,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
           </ul></li>
         <li><b>Send a Friendly Nudge</b>, beside it on the Board of Directors card (and on a board member&rsquo;s panel, and under Emails &amp; Asks), follows up with board members who were asked and have not answered: the same In Person and Virtually buttons, with a warmer note. It shows the email first; pick who, use <b>Send a Test to Me</b> if you like, and press Send twice. Each nudge is noted on the member (&ldquo;nudged&rdquo; with the date), and their answer still marks them on the card.</li>
         <li><b>Ask In Person or Virtual</b> on the Board of Directors card emails board members a branded note from Jonna: their registration is complimentary, and two buttons, <b>In Person</b> and <b>Virtually</b> (with a link for not able to attend). They confirm on a short MISMO page, and their answer marks them on the card by itself, with any note they add. Pick who gets it (No Answer Yet or Everyone), preview each one, and use <b>Send a Test to Me</b> first. Tim Bowler&rsquo;s, Michele Bodda&rsquo;s and Peter Grace&rsquo;s emails copy the assistants who do their scheduling. The email gives the Board meeting&rsquo;s day, hours and room from the Schedule. Alexandra Brinton and Michael Briggs from MBA are asked too (their email says their registration is complimentary as part of the Board meeting); Brian Vieaux and MISMO staff are not.</li>
-        <li><b>Board of Directors</b> lists the Board from Leadership HQ&rsquo;s Board list: everyone whose term covers that summit&rsquo;s first day, so a member joining January 1 is on the Winter Summit and one whose term ended December 31 is not. A note in Leadership HQ that ends a term early counts too: &ldquo;Exiting Board 12/31/2026&rdquo;, or &ldquo;[name] to join 01/01/2027 &hellip; Approved&rdquo; on the member being replaced (one that still needs approval does not). Brian Vieaux is staff and is left off; the MBA guests (Alexandra Brinton and Justin Wiseman) stay on. Anyone who will not be on the Board at that summit can be taken off by hand on their panel (<b>Take Off This Summit&rsquo;s Board List</b>); they stay off even if Leadership HQ still lists them. It updates itself when someone with Leadership HQ access opens People; past summits keep the list they had. Leadership HQ has no emails, so a new member shows <b>No email yet</b> until their email is typed on their panel (Board of Directors, Email); the ask cannot go to them until then. Mark each person <b>In Person</b>, <b>Virtual</b> or <b>Not Attending</b> (or let their answer to the email do it); the tally at the top keeps count, and the In Person number becomes the Board of Directors headcount on Hotel Specs so Rosalyn orders the right amount of food. Press <b>Registered</b> once Bernie has registered someone. Check the box at the start of each board member&rsquo;s row that Bernie should register, then press <b>Notify Bernie</b> (it shows how many are checked; click it twice to send). Everyone who answered In Person or Virtual and is not registered or sent to him yet starts checked; <b>Check Everyone Ready</b> and <b>Clear</b> sit beside the button. He gets one email with the people you ticked, within about 20 minutes, and each row shows when they were sent to him.</li>
+        <li><b>Board of Directors</b> lists the Board from Leadership HQ&rsquo;s Board list: everyone whose term covers that summit&rsquo;s first day, so a member joining January 1 is on the Winter Summit and one whose term ended December 31 is not. A note in Leadership HQ that ends a term early counts too: &ldquo;Exiting Board 12/31/2026&rdquo;, or &ldquo;[name] to join 01/01/2027 &hellip; Approved&rdquo; on the member being replaced (one that still needs approval does not). Brian Vieaux is staff and is left off; the MBA guests (Alexandra Brinton and Justin Wiseman) stay on. Anyone who will not be on the Board at that summit can be taken off by hand on their panel (<b>Take Off This Summit&rsquo;s Board List</b>); they stay off even if Leadership HQ still lists them. Someone joining who is not in Leadership HQ yet (an incoming member waiting on the Board&rsquo;s vote) is added with <b>+ Add a Board Member</b> on the card: their name, company and the day they join. They stay on through every refresh and show &ldquo;Joining&rdquo; with the date; once Leadership HQ lists them, its record takes over. It updates itself when someone with Leadership HQ access opens People; past summits keep the list they had. Leadership HQ has no emails, so a new member shows <b>No email yet</b> until their email is typed on their panel (Board of Directors, Email); the ask cannot go to them until then. Mark each person <b>In Person</b>, <b>Virtual</b> or <b>Not Attending</b> (or let their answer to the email do it); the tally at the top keeps count, and the In Person number becomes the Board of Directors headcount on Hotel Specs so Rosalyn orders the right amount of food. Press <b>Registered</b> once Bernie has registered someone. Check the box at the start of each board member&rsquo;s row that Bernie should register, then press <b>Notify Bernie</b> (it shows how many are checked; click it twice to send). Everyone who answered In Person or Virtual and is not registered or sent to him yet starts checked; <b>Check Everyone Ready</b> and <b>Clear</b> sit beside the button. He gets one email with the people you ticked, within about 20 minutes, and each row shows when they were sent to him.</li>
         <li><b>MISMO Team at the Summit</b> is everyone going under the MISMO banner: staff, Ros and Bernie, the facilitators, the architect, <b>MBA</b>, <b>Speakers</b> who need a room in our block, and guests added if there is room. Pick each person&rsquo;s group on their row or panel. A speaker is registered through the speaker process, so they do not start checked for Bernie. Everyone on the list is going; what the card collects is their arrival and departure, for the hotel. <b>Ask for Travel Dates</b> opens the email first: pick who gets it (<b>Not Asked Yet</b>, <b>Waiting on Form</b> or <b>Everyone</b>), preview each one, use <b>Send a Test to Me</b>, and only then send. Each gets a branded email from you with their own link to enter when they arrive and leave and, when the hotel includes it, whether they need parking. Their answers fill in their row, the <b>Rooms by night</b> count (what to tell the hotel) and, on their own, the Resume&rsquo;s <b>Guestroom and Rate Assignments</b>: everyone with dates is added there with their Arrives &ndash; Departs. To send people to Bernie, check the box at the start of their row (everyone with dates not yet sent to him starts checked) and press <b>Send to Bernie</b>; you and Amy are copied. The team is never on Bernie&rsquo;s speaker list. Each Summit keeps its own list; a new Summit starts from the last one&rsquo;s team (names, emails and groups, without guests or dates), so you only add or take off who changed.</li>
         <li><b>Speakers file</b> and <b>Sessions file</b> download the event app&rsquo;s upload files, column for column, ready for Vanessa.</li>
         <li><b>Headshots for the event app.</b> On anyone&rsquo;s panel, <b>Download</b> under their headshot saves their picture as a JPG named for them. <b>Downloads &rsaquo; Speaker Headshots</b> saves every speaker on this summit who has one, in a single zip.</li>
@@ -8681,7 +8689,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
   const sv=(t,a)=>{ const n=document.createElementNS(SVGNS,t); Object.keys(a||{}).forEach(k=>n.setAttribute(k,a[k])); return n; };
 
   /* Kelly, 2026-10-29: job title rides along for the sponsors' weekly list */
-  const COLS=['registration_id','name','company','email','format','order_date','reg_revenue','category','title'];
+  const COLS=['registration_id','name','company','email','format','order_date','reg_revenue','category','title','first_summit'];
   /* Jonna, 2026-10-23: the fetcher labels every registrant with one of the categories MISMO
      reports by. Loose spellings are brought to these; anything else is kept as written. */
   const CATS=['Service Provider','Tech Provider','Lender/Servicer','GSE (incl. FHLBs)','Government Agency'];
@@ -8768,7 +8776,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
 
   /* ---------- the store ---------- */
   const ST={sid:'', doc:null, ready:false, unsub:null, lastWrite:0,
-    list:'current', q:'', format:'', category:'', sort:{current:['order_date',-1], prior:['name',1]},
+    list:'current', q:'', format:'', category:'', first:'', sort:{current:['order_date',-1], prior:['name',1]},
     openWeek:null, adding:false, pick:null, pickErr:'', undo:[], copied:0};
   async function store(){
     try{ return window.claude && window.claude.use ? await window.claude.use('db') : null; }catch(e){ return null; }
@@ -8895,7 +8903,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
     if(!f || !f.csv || sid!==ST.sid) return;
     pullDone.add(sid);
     const d=doc(), got=(d.files.pull||{}).receivedAt||'';
-    if(got && String(got)>=String(f.receivedAt||'')) return;          /* already in */
+    /* a list taken in before First Summit existed is taken in once more from the same email (Dec 3, 2026) */
+    const L0=d.current, i0=L0&&L0.cols? L0.cols.indexOf('first_summit') : -1;
+    const marked=i0>=0 && (L0.rows||[]).some(r=>/^(Yes|No)$/.test(String(r[i0]||'')));
+    const again=!marked && ((d.files.current||{}).by==='Weekly Aptify pull');
+    if(got && String(got)>=String(f.receivedAt||'') && !again) return;          /* already in */
     const fd=firstDay(); if(!fd) return;
     const raw=rowsOf(f.csv, 'pull.csv').filter(r=>!/cancel/i.test(String(r.status||'')));
     if(!raw.length) return;
@@ -8909,11 +8921,18 @@ textarea,input,select{font-family:var(--ui,inherit)}
       if(ic<0||ik<0) return; L.rows.forEach(r=>{ const c=normCo(r[ic]); if(c && r[ik]) known.set(c, r[ik]); }); });
     const person=r=>{ const p=asPerson(r,0); p.registration_id=String(r.registration_id||p.registration_id);
       p.category=known.get(normCo(p.company)) || catOf(catFromType(p.company, r.company_type)); return p; };
-    const toList=L=>({cols:COLS.slice(), rows:L.map(person).map(p=>COLS.map(c=>p[c]==null?'':p[c]))});
+    /* Kelly, via Jonna, 2026-12-03: mark anyone who has not been to a Summit before. The daily
+       email carries every registration back to the Spring 2025 Summit (in person and virtual), so
+       First Summit means no earlier registration in it, matched on email (or name with no email). */
+    const who=r=>{ const e=String(r.email||'').trim().toLowerCase(); return e? 'e:'+e : 'n:'+String(r.name||'').trim().toLowerCase(); };
+    const firstOf=(L, centre, days)=>{ const before=new Set(raw.filter(r=>{ const x=d0(r.meeting_date); return x && x<centre-days*DAY; }).map(who));
+      return r=>before.has(who(r))? 'No' : 'Yes'; };
+    const toList=(L, centre, days)=>{ const isFirst=firstOf(L, centre, days);
+      return {cols:COLS.slice(), rows:L.map(r=>{ const p=person(r); p.first_summit=isFirst(r); return p; }).map(p=>COLS.map(c=>p[c]==null?'':p[c]))}; };
     step('the weekly Aptify registration email');
     const at=new Date().toISOString(), src='Weekly Aptify email ('+(f.name||'SummitHQ_Registration')+')';
-    d.current=toList(curRaw); d.files.current={file:src, at, by:'Weekly Aptify pull'};
-    if(priorRaw.length){ d.prior=toList(priorRaw); d.files.prior={file:src, at, by:'Weekly Aptify pull'}; }
+    d.current=toList(curRaw, fd, 10); d.files.current={file:src, at, by:'Weekly Aptify pull'};
+    if(priorRaw.length){ d.prior=toList(priorRaw, lastYear, 45); d.files.prior={file:src, at, by:'Weekly Aptify pull'}; }
     /* this week's row. Jonna, 2026-11-20: the report comes every day now, so each day's report fills
        the row of the week it falls in (Saturday to Friday, named by its Friday); Friday's stands */
     const rep=date10(f.receivedAt)||todayIso(), yr=fd.getUTCFullYear();
@@ -9571,6 +9590,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
     const cs=document.createElement('select'); cs.className='ws-select'; cs.setAttribute('aria-label','Category');
     cs.addEventListener('change',()=>{ ST.category=cs.value; paint(); });
     r1.appendChild(cs);
+    /* Kelly, 2026-12-03: who is at their first Summit (from the daily Aptify email) */
+    const ff=el('div','ws-seg'); ff.setAttribute('role','group'); ff.setAttribute('aria-label','First Summit');
+    [['','Everyone'],['Yes','First Summit']].forEach(([k,t])=>{
+      const b=el('button',null,t); b.type='button'; b.dataset.first=k; b.addEventListener('click',()=>{ ST.first=k; paint(); }); ff.appendChild(b); });
+    r1.appendChild(ff);
     const cnt=el('span','ws-count grow'); r1.appendChild(cnt);
     /* Jonna, 2026-11-20: download the list as it shows (the summit, search, format and category picked, in its order) */
     let shown=[];
@@ -9591,6 +9615,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
       seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.list===ST.list)));
       fs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.format===ST.format)));
       const all=people(ST.list), qq=ST.q.trim().toLowerCase();
+      /* only a list from the daily email knows who is new; a file loaded by hand does not */
+      const knows=all.some(r=>r.first_summit==='Yes'||r.first_summit==='No');
+      ff.hidden=!knows; if(!knows) ST.first='';
+      ff.querySelectorAll('button').forEach(b=>{ b.setAttribute('aria-pressed', String(b.dataset.first===ST.first));
+        if(b.dataset.first==='Yes') b.textContent='First Summit ('+nf.format(all.filter(r=>r.first_summit==='Yes').length)+')'; });
       all.forEach(r=>{ r.category=catOf(r.category); });
       const counts={}; all.forEach(r=>{ const k=r.category||'~none'; counts[k]=(counts[k]||0)+1; });
       const extra=Object.keys(counts).filter(k=>k!=='~none' && CATS.indexOf(k)<0).sort();
@@ -9602,7 +9631,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       if(ST.category && ![...cs.options].some(o=>o.value===ST.category)) opt(ST.category, ST.category+' (0)');
       cs.value=ST.category||'';
       const catOk=r=>!ST.category || (ST.category==='~none'? !r.category : r.category===ST.category);
-      let rows=all.filter(r=>(!ST.format||r.format===ST.format) && catOk(r) && (!qq||[r.name,r.title,r.company,r.email].some(v=>String(v||'').toLowerCase().includes(qq))));
+      let rows=all.filter(r=>(!ST.format||r.format===ST.format) && catOk(r) && (!ST.first||r.first_summit===ST.first) && (!qq||[r.name,r.title,r.company,r.email].some(v=>String(v||'').toLowerCase().includes(qq))));
       const [k,d]=ST.sort[ST.list];
       rows=rows.slice().sort((a,b)=>{ const av=k==='reg_revenue'?(num(a[k])||0):String(a[k]||'').toLowerCase(), bv=k==='reg_revenue'?(num(b[k])||0):String(b[k]||'').toLowerCase();
         return av<bv?-d:av>bv?d:0; });
@@ -9610,6 +9639,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       tb.textContent='';
       rows.forEach(r=>{ const tr=el('tr'); const nm=el('td',null,r.name||'');
         if(ST.list==='current' && newIds.has(String(r.registration_id))) nm.appendChild(el('span','ws-chip new','New'));
+        if(r.first_summit==='Yes'){ const fc=el('span','ws-chip first','First Summit'); fc.title='No earlier Summit registration (in person or virtual) since Spring 2025'; nm.appendChild(fc); }
         tr.appendChild(nm);
         /* the title: from the file, or typed here \u2014 click to type or change one */
         const ttd=el('td','ws-title'+(r.title?'':' ws-muted'), r.title||'\u2014');
@@ -9646,15 +9676,16 @@ textarea,input,select{font-family:var(--ui,inherit)}
       const X=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
       const col=i=>String.fromCharCode(65+i);
       const serial=iso=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||'')); return m? Math.round((Date.UTC(+m[1],+m[2]-1,+m[3])-Date.UTC(1899,11,30))/86400000) : null; };
-      const H=[['Name',28],['Title',30],['Company',32],['Category',20],['Email',34],['Format',12],['Registered',13],['Revenue',12]];
+      const H=[['Name',28],['Title',30],['Company',32],['Category',20],['Email',34],['Format',12],['Registered',13],['Revenue',12],['First Summit',13]];
       const cellS=(ref,v,st)=>'<c r="'+ref+'" t="inlineStr"'+(st?' s="'+st+'"':'')+'><is><t xml:space="preserve">'+X(v)+'</t></is></c>';
       const cellN=(ref,v,st)=>'<c r="'+ref+'"'+(st?' s="'+st+'"':'')+'><v>'+v+'</v></c>';
       let xml='<row r="1">'+H.map((h,i)=>cellS(col(i)+'1',h[0],1)).join('')+'</row>';
       rows.forEach((r,j)=>{ const n=j+2, d=serial(r.order_date), rev=num(r.reg_revenue);
         xml+='<row r="'+n+'">'+[r.name,r.title,r.company,r.category,r.email,r.format].map((v,i)=>cellS(col(i)+n,v||'')).join('')
           +(d!=null? cellN('G'+n,d,2) : cellS('G'+n,String(r.order_date||'').slice(0,10)))
-          +(rev!=null? cellN('H'+n,rev,3) : cellS('H'+n,''))+'</row>'; });
-      const last='H'+(rows.length+1);
+          +(rev!=null? cellN('H'+n,rev,3) : cellS('H'+n,''))
+          +cellS('I'+n, r.first_summit||'')+'</row>'; });
+      const last='I'+(rows.length+1);
       const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
         +'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
         +'<cols>'+H.map((h,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+h[1]+'" customWidth="1"/>').join('')+'</cols>'
@@ -27425,7 +27456,26 @@ function render(){
       ? 'Bernie was notified '+localDay(nt.at)+' about '+nt.n+' board member'+(nt.n===1?'':'s')
         +'. Each press emails him within about 20 minutes.'
       : 'Check the board members below that Bernie should register, then press Notify Bernie. It goes out within about 20 minutes.'));
+    /* CN-164: add someone Leadership HQ does not list yet (an incoming member waiting on the vote) */
+    const adb=el('button','btn ghost','+ Add a Board Member'); adb.type='button';
+    adb.title='For someone joining who is not in Leadership HQ yet. They stay on this list, and Leadership HQ takes over once it lists them.';
+    adb.addEventListener('click',()=>{ ST.bdAddOpen=!ST.bdAddOpen; render(); });
+    top.appendChild(adb);
     box.appendChild(top);
+    if(ST.bdAddOpen){
+      const f=document.createElement('form'); f.className='bd-addf'; f.id='bd-addf';
+      const fld=(lab,cls,type,val)=>{ const l=el('label',null,lab); const i=document.createElement('input'); i.type=type; i.className=cls; if(val) i.value=val; l.appendChild(i); f.appendChild(l); return i; };
+      const iN=fld('Name','nm','text'), iC=fld('Company','co','text'), iD=fld('Joins the Board','dt','date', venueFirstDay()>today()? venueFirstDay().slice(0,4)+'-01-01' : '');
+      iD.title='Leave it empty if they are on the Board already';
+      const go=el('button','btn','Add'); go.type='submit'; f.appendChild(go);
+      const cx=el('button','btn ghost','Cancel'); cx.type='button'; cx.addEventListener('click',()=>{ ST.bdAddOpen=false; render(); }); f.appendChild(cx);
+      const msg=el('div','msg'); f.appendChild(msg);
+      f.addEventListener('submit',e=>{ e.preventDefault();
+        const err=addBoardMember(iN.value, iC.value, iD.value, ''); if(err){ msg.textContent=err; return; }
+        ST.bdAddOpen=false; render(); });
+      box.appendChild(f);
+      setTimeout(()=>{ try{ iN.focus(); }catch(e){} },0);
+    }
     /* where we are: in person, virtual, not marked yet, registered */
     const tl=el('div','bd-tally');
     [[bs.inP,'In Person','in'],[bs.virt,'Virtual','virt'],[bs.no,'Not Attending','no'],[bs.unmarked,'No Answer Yet','none'],[bs.reg+'/'+bs.need,'Registered','reg']]
@@ -27946,6 +27996,26 @@ function noteEnd(note){
 }
 /* someone taken off this summit's list by hand stays off, whatever Leadership HQ says */
 const boardOff=()=>boardDoc().off||{};
+/* someone added by hand stays on until Leadership HQ lists them (CN-164) */
+const boardAdds=()=>boardDoc().adds||{};
+function boardAddNote(a){
+  const d=a.from? new Date(a.from+'T12:00:00') : null;
+  return [d? 'Joining '+d.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'Added by hand', a.note||''].filter(Boolean).join(' \u00b7 ');
+}
+function addBoardMember(n, c, from, note){
+  n=String(n||'').trim(); c=String(c||'').trim();
+  const k=boardNameKey(n); if(!k) return 'Type their name.';
+  if(boardList().some(b=>boardNameKey(b.n)===k)) return n+' is already on the list.';
+  const adds=Object.assign({},boardAdds()), off=Object.assign({},boardOff());
+  adds[k]={n, c, from:from||'', note:String(note||'').trim(), at:today(), by:(()=>{ try{ return window.ResourcesSession.current().name||''; }catch(e){ return ''; } })()};
+  delete off[k];
+  const slug=String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const roster=JSON.parse(JSON.stringify(boardList()));
+  const day=venueFirstDay();
+  if(!from || !day || from<=day) roster.push({i:slug, n, t:'', c, r:'', e:'', via:boardAddNote(adds[k])});
+  setBoard({roster, adds, off},'adding '+n+' to the Board list'); renderSoon();
+  return '';
+}
 function electionsRoster(day){
   const known=new Map(); boardList().concat(BOARD).forEach(b=>{ const k=boardNameKey(b.n); if(k && !known.has(k)) known.set(k,b); });
   const slug=n=>String(n||'').toLowerCase().replace(/[\u201c\u201d"]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -27958,6 +28028,15 @@ function electionsRoster(day){
       const r= m? (m.r||'') : (/director|mba seat/i.test(l.position||'')? '' : 'Ex-Officio');
       const x= m? Object.assign({},m,{r}) : {i:slug(l.name), n:String(l.name||'').trim(), t:'', c:String(l.company||'').trim(), r, e:''};
       if(!out.some(y=>y.i===x.i)) out.push(x); });
+  /* CN-164 (Jonna, Dec 3, 2026): members added by hand — the incoming class waiting on the Board's
+     vote, not in Leadership HQ's leaders yet — stay on from the day they join. Once Leadership HQ
+     lists them, its record is the one used. */
+  Object.values(boardAdds()).forEach(a=>{
+    const k=boardNameKey(a.n); if(!k || off[k] || (a.from && a.from>day)) return;
+    if(out.some(y=>boardNameKey(y.n)===k)) return;
+    const m=known.get(k);
+    out.push(Object.assign({i:slug(a.n), n:a.n, t:a.t||'', c:a.c||'', r:'', e:''}, m||{}, {via:boardAddNote(a)}));
+  });
   boardList().filter(b=>b.r==='MBA' && !off[boardNameKey(b.n)]).forEach(b=>{ if(!out.some(y=>y.i===b.i)) out.push(Object.assign({},b)); });
   const rank=b=>b.r==='Chair'?0:b.r==='Vice Chair'?1:2, last=b=>boardNameKey(b.n).split('|')[1]||'';
   return out.sort((a,b)=>rank(a)-rank(b) || last(a).localeCompare(last(b)));
@@ -27975,8 +28054,9 @@ function syncBoardRoster(){
 }
 function takeOffBoard(id){
   const m=boardList().find(b=>b.i===id); if(!m) return;
-  const off=Object.assign({},boardOff()); off[boardNameKey(m.n)]={n:m.n, at:today(), by:(()=>{ try{ return window.ResourcesSession.current().name||''; }catch(e){ return ''; } })()};
-  setBoard({roster:boardList().filter(b=>b.i!==id), off},'taking '+m.n+' off the Board list'); renderSoon();
+  const off=Object.assign({},boardOff()), adds=Object.assign({},boardAdds()); delete adds[boardNameKey(m.n)];
+  off[boardNameKey(m.n)]={n:m.n, at:today(), by:(()=>{ try{ return window.ResourcesSession.current().name||''; }catch(e){ return ''; } })()};
+  setBoard({roster:boardList().filter(b=>b.i!==id), off, adds},'taking '+m.n+' off the Board list'); renderSoon();
 }
 function setBoardEmail(id,e){
   const r=JSON.parse(JSON.stringify(boardList())), m=r.find(b=>b.i===id); if(!m) return;
