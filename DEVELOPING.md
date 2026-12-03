@@ -71,7 +71,7 @@ Registration › Champion Codes replaces the Summit Codes - MISMO Champions Smar
 4. Add a line to `CHANGELOG.md`.
 5. Upload through GitHub (github.com/GitMISMO/summit-hq, Add file › Upload files, commit to main).
 6. **Publishing is automatic.** The Summit HQ Checks and Publish workflow (`.github/workflows/checks.yml`) runs the checks on every upload and publishes the site only if they pass; if one fails, the site stays on the version before and GitHub emails the uploader. Emergency only: Actions › Summit HQ Checks and Publish › Run workflow › Skip the checks.
-The checks job may run up to 40 minutes (`timeout-minutes` in `checks.yml`); the full run passed 20 minutes on Dec 3, 2026 (51 checks) and the 20-minute limit cancelled two uploads before they could publish.
+The checks job may run up to 30 minutes (`timeout-minutes` in `checks.yml`, Dec 3, 2026): the full run (51 checks) now takes about 20, and the old 20-minute limit cancelled two uploads before they could publish.
 7. Uploading a test change and the feature it tests as two separate commits runs the checks twice; make sure each commit passes on its own.
 
 ## The Checks
