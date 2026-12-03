@@ -1679,6 +1679,87 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 50. CN-164 (Jonna, Dec 3, 2026): an incoming Board member waiting on the vote, not in Leadership HQ
+        yet, is added by hand and stays on through Leadership HQ's refresh */
+  await check('A Board member added by hand stays on until Leadership HQ lists them (CN-164)', async () => {
+    const L = (name, company, termStart, termEnd) => ({ gtype: 'board', name, company, position: 'Director', status: 'active', termStart, termEnd });
+    const store = { leaders: { docs: { 'leaders/a': L('Tim Bowler', 'ICE Mortgage Technology', '2024-01-01', '2027-12-31'),
+      'leaders/c': L('Erin Dee', 'BankSouth Mortgage', '2027-01-01', '') } }, board: { docs: { 'board/nola': {} } } };
+    const s = await open(opts({ store }));
+    await s.page.evaluate(() => window.__hqGo('people')); await s.page.waitForTimeout(9000);
+    await s.page.evaluate(() => window.__pane.open('people:boardOpen')); await s.page.waitForTimeout(1200);
+    const add = async (n, c, d) => {
+      await s.page.locator('#hq-pane button', { hasText: '+ Add a Board Member' }).click(); await s.page.waitForTimeout(500);
+      await s.page.fill('#bd-addf .nm', n); await s.page.fill('#bd-addf .co', c); await s.page.fill('#bd-addf .dt', d);
+      await s.page.locator('#bd-addf button[type=submit]').click(); await s.page.waitForTimeout(1500); };
+    await add('Natalie Alexander', 'Willow Bend Mortgage Company', '2027-01-01');
+    await add('Later Person', 'Some Co', '2027-03-01');
+    let d = s.store.board.docs['board/nola'];
+    const ids = () => (d.roster || []).map(b => b.i);
+    expect(ids().includes('natalie-alexander') && !ids().includes('later-person') && d.adds && Object.keys(d.adds).length === 2,
+      'the added member is not on the list, or one joining after the summit is: ' + ids().join(','));
+    const nat = d.roster.find(b => b.i === 'natalie-alexander');
+    expect(nat.c === 'Willow Bend Mortgage Company' && nat.e === '' && /Joining Jan 1, 2027/.test(nat.via || ''), 'her company, empty email or joining note is wrong: ' + JSON.stringify(nat));
+    const t = await s.page.evaluate(() => document.getElementById('hq-pane').innerText);
+    expect(/Natalie Alexander/.test(t) && /Joining Jan 1, 2027/.test(t), 'the card does not show her joining');
+    noErrors(s.errs); await s.close();
+    /* the next refresh from Leadership HQ keeps her */
+    const s2 = await open(opts({ store: Object.assign({}, store, { board: { docs: { 'board/nola': JSON.parse(JSON.stringify(d)) } } }) }));
+    await s2.page.evaluate(() => window.__hqGo('people')); await s2.page.waitForTimeout(9000);
+    d = s2.store.board.docs['board/nola'];
+    expect(ids().includes('natalie-alexander') && ids().includes('erin-dee') && ids().includes('timothy-j-bowler'), 'the refresh dropped her: ' + ids().join(','));
+    /* taking her off keeps her off */
+    await s2.page.evaluate(() => window.__pane.open('people:boardOpen')); await s2.page.waitForTimeout(1200);
+    await s2.page.evaluate(() => { for (const b of document.querySelectorAll('#hq-pane .bd-n')) if (/Natalie Alexander/.test(b.textContent)) { b.closest('.bdrow').click(); return; } });
+    await s2.page.waitForTimeout(1500);
+    const tb = s2.page.locator('button', { hasText: 'Take Off This Summit' }).first();
+    if (await tb.count()) { await tb.click(); await tb.click(); await s2.page.waitForTimeout(1500);
+      d = s2.store.board.docs['board/nola'];
+      expect(!ids().includes('natalie-alexander') && !(d.adds || {})['n|alexander'] && (d.off || {})['n|alexander'], 'taking her off did not stick: ' + ids().join(','));
+    }
+    noErrors(s2.errs); await s2.close();
+  });
+
+  /* 51. First Summit (Kelly, via Jonna, Dec 3, 2026): the daily import marks anyone with no earlier
+        Summit registration, Kelly filters to them, and the Excel file carries the column */
+  await check('The daily import marks First Summit, to filter and download', async () => {
+    const H = 'registration_id,name,company,email,format,order_date,reg_revenue,title,company_type,paid_comp,member_class,meeting_id,meeting,meeting_date,status';
+    const csv = [H,
+      '1001,Ann Lender,Sample Bank,ann@bank.example,In-Person,2026-10-01,899.00,CTO,Independent Mortgage Bank,Paid,Member,82690,MISMO Winter Summit,2027-01-11,SHIPPED',
+      '1002,Tom Tech,Tech Co,tom@tech.example,Virtual,2026-10-20,199.00,VP,Technology Solution Provider,Paid,Member,83115,MISMO Winter Summit Virtual,2027-01-11,SHIPPED',
+      '1005,Cara Comer,Bank Two,CARA@two.example,In-Person,2026-10-22,899.00,VP,Independent Mortgage Bank,Paid,Member,82690,MISMO Winter Summit,2027-01-11,SHIPPED',
+      '7001,Ann Lender,Sample Bank,Ann@Bank.example,Virtual,2026-07-01,199.00,CTO,Independent Mortgage Bank,Paid,Member,81727,MISMO Fall Summit Virtual,2026-08-24,SHIPPED',
+      '7002,Cara Comer,Bank Two,cara@two.example,In-Person,2026-07-01,500.00,,Other,Paid,Member,81726,MISMO Fall Summit,2026-08-24,CANCELLED',
+      '9001,Pat Prior,Sample Bank,pat@bank.example,In-Person,2025-10-01,799.00,CEO,Independent Mortgage Bank,Paid,Member,80957,MISMO Summit 2026 Winter,2026-01-12,SHIPPED'].join('\r\n');
+    /* a list taken in before First Summit existed, from the same email: it is taken in again */
+    const oldCols = ['registration_id', 'name', 'company', 'email', 'format', 'order_date', 'reg_revenue', 'category', 'title'];
+    const store = { 'feed-registration-pull': { doc: { name: 'SummitHQ_Registration.csv', receivedAt: '2026-10-30T11:02:00Z', csv } },
+      registration: { docs: { 'registration/nola': { weekly: [], files: { pull: { receivedAt: '2026-10-30T11:02:00Z' }, current: { by: 'Weekly Aptify pull' } },
+        current: { cols: oldCols, rows: [['1001', 'Ann Lender', 'Sample Bank', 'ann@bank.example', 'In-Person', '2026-10-01', 899, 'Lender/Servicer', 'CTO']] } } } } };
+    const s = await open(opts({ store }));
+    await s.page.evaluate(() => window.__hqGo('reg')); await s.page.waitForTimeout(5000);
+    const d = await s.page.evaluate(async () => { const db = await window.claude.use('db'); const x = await db.doc('registration/nola').get(); return x.exists ? x.data() : null; });
+    const fi = d.current.cols.indexOf('first_summit'), ni = d.current.cols.indexOf('name');
+    const marks = Object.fromEntries(d.current.rows.map(r => [r[ni], r[fi]]));
+    expect(fi >= 0 && marks['Ann Lender'] === 'No' && marks['Tom Tech'] === 'Yes' && marks['Cara Comer'] === 'Yes',
+      'First Summit is wrong (Ann came virtually in the Fall; Cara\'s Fall order was cancelled): ' + JSON.stringify(marks));
+    const pi = d.prior.cols.indexOf('first_summit');
+    expect(d.prior.rows[0][pi] === 'Yes', 'last year\'s list was not marked: ' + JSON.stringify(d.prior.rows[0]));
+    /* the filter, the chip, and the Excel column */
+    await s.page.evaluate(() => window.__hqGo('reg')); await s.page.waitForTimeout(1500);
+    const fb = await s.page.evaluate(() => { const b = [...document.querySelectorAll('#rg-list .ws-seg button')].find(x => x.dataset.first === 'Yes'); const t = b && b.textContent; if (b) b.click(); return t; });
+    await s.page.waitForTimeout(600);
+    expect(fb === 'First Summit (2)', 'the First Summit filter is missing or miscounted: ' + fb);
+    const shown = await s.page.$$eval('#rg-list tbody tr td:first-child', tds => tds.map(t => t.textContent));
+    expect(shown.length === 2 && shown.every(x => /First Summit/.test(x)) && !shown.some(x => /Ann Lender/.test(x)), 'the filter does not show only first-timers: ' + shown.join(' | '));
+    const [xl] = await Promise.all([s.page.waitForEvent('download', { timeout: 8000 }).catch(() => null),
+      s.page.evaluate(() => { const b = [...document.querySelectorAll('#rg-list button')].find(x => x.textContent === 'Download Excel'); if (b) b.click(); return !!b; })]);
+    if (xl) { const txt = require('fs').readFileSync(await xl.path()).toString('latin1');
+      expect(/First Summit/.test(txt) && /Tom Tech/.test(txt) && !/Ann Lender/.test(txt) && /autoFilter ref="A1:I3"/.test(txt), 'the Excel file does not carry First Summit as filtered'); }
+    else expect(false, 'nothing downloaded');
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
