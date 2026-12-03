@@ -24,7 +24,8 @@ jobs:
   checks:
     if: ${{ !inputs.skip_checks }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30, not 20 (Dec 3, 2026): with 51 checks the run passed 20 minutes and was cancelled before publishing
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
