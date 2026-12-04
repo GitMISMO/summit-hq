@@ -7726,6 +7726,9 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 :is(#app-reg,#app-desk) .ws-tile .p{font-size:12px;color:var(--ink-3)}
 :is(#app-reg,#app-desk) .ws-tile .p b{color:var(--ink);font-weight:600}
 :is(#app-reg,#app-desk) .ws-tile .d{font-size:12px;font-weight:600;white-space:nowrap}
+:is(#app-reg,#app-desk) .ws-tile .ws-bud{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line-2)}
+:is(#app-reg,#app-desk) .ws-budbar{display:block;height:3px;background:var(--line-2);margin-top:4px;overflow:hidden}
+:is(#app-reg,#app-desk) .ws-budbar i{display:block;height:100%;background:var(--ws-sky)}
 :is(#app-reg,#app-desk) .up{color:var(--good)} :is(#app-reg,#app-desk) .down{color:var(--bad)} :is(#app-reg,#app-desk) .flat{color:var(--ink-3)}
 /* cards, two to a row */
 :is(#app-reg,#app-desk) .ws-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:12px}
@@ -8348,6 +8351,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       <p>The weekly registration report for the Summit picked, compared with last year at the same week. Week 0 is the Friday before the Summit opens.</p>
       <ul>
         <li><b>The numbers update themselves every morning.</b> At 6 AM Eastern each day, Reporting Services emails the registrations from Aptify (the report <b>SummitHQ_Registration</b> in the Mismo folder on reports.mba.org) to mismosummit@mba.org, with Jonna copied. The <b>Summit HQ - Registration Weekly Pull</b> flow saves it, and the first time anyone opens Summit HQ afterward, Registration takes in this year&rsquo;s registrants (in person and virtual), last year&rsquo;s for the same summit, and this week&rsquo;s row on Week-by-Week History (a week runs Saturday to Friday, so the row fills in through the week and Friday&rsquo;s report is the one that stands). A company keeps the category it was given before; a new one gets one from its Aptify company type. Sponsorships carry over from the last week that had them. Nobody uploads anything.</li>
+        <li><b>Forecast</b> on the Registration Revenue, Sponsorships and Revenue + Sponsorship tiles is MISMO Money&rsquo;s forecast for this Summit, with how far along it is: registration from Summit Registration Forecasting, and sponsorships from Summit Sponsorships Forecasting (this Summit&rsquo;s own plus its third of the series, the way the Sponsorships tile counts a series deal). Point at it for the breakdown. Summit HQ only reads it, when someone who can open MISMO Money opens Registration, and keeps it here so everyone sees it; change the forecast in MISMO Money and the tiles follow.</li>
         <li><b>Update the Numbers</b> still loads files by hand (Vanessa&rsquo;s dashboard exports), and <b>Week-by-Week History</b> takes a Friday&rsquo;s numbers typed in. Whichever came in last stands.</li>
         <li>Registrations come from the Aptify view <b>Event Attendance w/ Prompt</b>, run with the Summit&rsquo;s name so it counts in-person and virtual. Sponsorship dollars come from the Sponsorship Portal&rsquo;s Money tab.</li>
         <li>Each week is kept as it was reported. Cancelled orders drop out of Aptify, so rebuilding an old week from today&rsquo;s export can come out lower.</li>
@@ -8782,7 +8786,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
     try{ return window.claude && window.claude.use ? await window.claude.use('db') : null; }catch(e){ return null; }
   }
   const own=d=>{ try{ return JSON.parse(JSON.stringify(d||{})); }catch(e){ return {}; } };
-  const blank=()=>({weekly:[], current:null, prior:null, files:{}, titles:{}});
+  const blank=()=>({weekly:[], current:null, prior:null, files:{}, titles:{}, forecast:null});
   /* Vanessa, 2026-10-30: a job title typed here is kept by person, so loading a new
      registrant list does not lose it. The file's own title wins when it has one. */
   const titleKey=r=>String((r&&(r.email||r.name))||'').trim().toLowerCase();
@@ -8793,6 +8797,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       if(x && Array.isArray(x.rows)) b[k]={cols:Array.isArray(x.cols)?x.cols:COLS.slice(), rows:x.rows}; });
     b.files=(o.files && typeof o.files==='object')? o.files : {};
     b.titles=(o.titles && typeof o.titles==='object')? o.titles : {};
+    b.forecast=(o.forecast && typeof o.forecast==='object')? o.forecast : null;
     return b;
   }
   function doc(){ if(!ST.doc) ST.doc=blank(); return ST.doc; }
@@ -8833,7 +8838,8 @@ textarea,input,select{font-family:var(--ui,inherit)}
       /* November 5, 2026: what this page took in, so a save sends only what was changed here */
       ST.seen=(s && s.exists && s.data())? JSON.parse(JSON.stringify(s.data())) : null;
       ST.doc=(s && s.exists && s.data())? take(s.data()) : null; ST.ready=true; ST.readOk=true; render();
-      setTimeout(()=>{ try{ autoPull(sid); }catch(e){} }, 400); };
+      setTimeout(()=>{ try{ autoPull(sid); }catch(e){} }, 400);
+      setTimeout(()=>{ try{ syncBudget(sid); }catch(e){} }, 1500); };
     if(typeof ref.onSnapshot==='function'){
       try{ ST.unsub=ref.onSnapshot(got, ()=>{ if(sid===ST.sid){ ST.ready=true; render(); } }); return; }catch(e){}
     }
@@ -8895,6 +8901,48 @@ textarea,input,select{font-family:var(--ui,inherit)}
     if(/title|insurance|professional services|appraisal|law|consult|provider/.test(t)) return 'Service Provider';
     if(/nonprofit|non-profit/.test(t)) return 'Association';
     return t? 'Other' : '';
+  }
+  /* Jonathan Kearns, Dec 4, 2026: "list the budget revenue numbers on it, just somewhere small so we
+     know how we are tracking to budget"; Jonna: call it Forecast. The forecast is MISMO Money's, read
+     only: Summit Registration Forecasting (summits/fc-reg, this summit's totalAmount) and Summit
+     Sponsorships Forecasting (summits/fc-spon: this summit's forecast plus the series forecast MISMO
+     Money puts in this summit's month, one third of the year, the same way the Sponsorships tile counts
+     a series deal). Read when someone who may open MISMO Money opens Registration, and kept here with
+     the numbers, so everyone sees it. */
+  const FIN='https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws/financials/data/';
+  const budDone=new Set();   /* one read of MISMO Money per summit per visit */
+  function finId(){
+    const v=venue(), t=String((v&&v.name)||'')+' '+String((v&&v.dates)||'');
+    const se=(/\b(winter|spring|fall)\b/i.exec(t)||[])[1], y=(String((v&&v.name)||'').match(/\b(20\d\d)\b/)||[])[1]||(t.match(/\b(20\d\d)\b/)||[])[1];
+    return se&&y? y+'-'+se.toLowerCase() : '';
+  }
+  async function syncBudget(sid){
+    if(sid!==ST.sid || !ST.readOk || budDone.has(sid) || !canEdit()) return;
+    let tk=null; try{ tk=window.ResourcesSession&&window.ResourcesSession.token&&window.ResourcesSession.token(); }catch(e){}
+    const id=finId(); if(!tk || !id) return;
+    budDone.add(sid);
+    try{
+      const get=async f=>{ const r=await fetch(FIN+f,{cache:'no-store',headers:{Authorization:'Bearer '+tk}}); if(!r.ok) throw 0; const b=await r.json(); return (b&&b.data)||b; };
+      const ix=await get('index'), at=ix&&ix.docs||{};
+      const fr=at['summits/fc-reg'], fs=at['summits/fc-spon']; if(!fr || !fs) return;
+      const files={}; for(const f of new Set([fr,fs])) files[f]=(await get(f)).docs||{};
+      const reg=((files[fr]['summits/fc-reg']||{}).data||{}), spon=((files[fs]['summits/fc-spon']||{}).data||{});
+      const rf=(reg.forecasts||[]).find(x=>x&&x.id===id);
+      let yr=null, sm=null; (spon.years||[]).forEach(y=>{ const x=(y.summits||[]).find(z=>z&&z.id===id); if(x){ yr=y; sm=x; } });
+      if(!rf && !sm) return;
+      const r=rf&&num(rf.totalAmount), own=sm&&num(sm.forecast);
+      /* the series forecast in this summit's month (MISMO Money spreads it a third to each summit) */
+      const mo=sm&&sm.forecastByMonth? Object.keys(sm.forecastByMonth)[0] : '';
+      const sbm=yr&&yr.series&&yr.series.forecastByMonth||{};
+      let ser=mo && sbm[mo]!=null? num(sbm[mo]) : null;
+      if(ser==null && yr && yr.series && num(yr.series.forecast)!=null) ser=Math.round(num(yr.series.forecast)/3*100)/100;
+      const sp=own==null? null : own+(ser||0);
+      const nb={id, fy:yr? yr.fy : null, reg:r, spon:sp, sponOwn:own, sponSeries:ser||0,
+        total:(r!=null && sp!=null)? r+sp : null, from:'MISMO Money', at:new Date().toISOString()};
+      const cur=doc().forecast, same=cur && ['reg','spon','sponOwn','sponSeries','total','fy'].every(k=>cur[k]===nb[k]);
+      if(same || sid!==ST.sid) return;
+      doc().forecast=nb; save(); render();
+    }catch(e){}
   }
   async function autoPull(sid){
     if(sid!==ST.sid || !ST.readOk || pullDone.has(sid)) return;
@@ -9396,6 +9444,17 @@ textarea,input,select{font-family:var(--ui,inherit)}
       const w=el('span','p','Since last Friday: ');
       w.appendChild(el('span','d '+tone(r.vs_last_week), r.vs_last_week==null?'—':signed(kind,r.vs_last_week)));
       t.appendChild(w);
+      /* MISMO Money's forecast, small, with how far along it is (Jonathan and Jonna, Dec 4, 2026) */
+      const bud=doc().forecast, bk={registration_revenue:'reg', sponsorships:'spon', registration_plus_sponsorships:'total'}[m];
+      const bv=bud && bk? num(bud[bk]) : null;
+      if(bv){
+        const pct=r.current!=null? Math.round(r.current/bv*100) : null;
+        const bl=el('span','p ws-bud','Forecast: '); bl.appendChild(el('b',null,fmt('money',bv)));
+        if(pct!=null) bl.appendChild(document.createTextNode(' \u00b7 '+pct+'%'));
+        bl.title='FY'+(bud.fy||'')+' forecast from MISMO Money'+(bk==='spon'||bk==='total'? (bud.sponSeries? ': this summit\u2019s sponsorships '+fmt('money',bud.sponOwn)+' plus one third of the series, '+fmt('money',bud.sponSeries) : '') : '')+'.';
+        t.appendChild(bl);
+        if(pct!=null){ const bar=el('span','ws-budbar'); bar.setAttribute('aria-hidden','true'); const f=el('i'); f.style.width=Math.min(100,pct)+'%'; bar.appendChild(f); t.appendChild(bar); }
+      }
       box.appendChild(t);
     });
   }

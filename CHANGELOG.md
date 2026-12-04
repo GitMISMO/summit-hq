@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-04
+
+- Registration: the Registration Revenue, Sponsorships and Revenue + Sponsorship tiles show MISMO Money's forecast for the Summit, small, with how far along each is (Jonathan). Sponsorships counts this Summit's own forecast plus its third of the series, the same way the tile counts a series deal.
+
 ## 2026-12-03
 
 - Registration: each registrant is marked First Summit when the daily Aptify email shows no earlier Summit registration for them (in person or virtual, back to Spring 2025, matched by email). A First Summit button beside the category shows only them, each carries a First Summit tag, and Download Excel has a First Summit column (Kelly).
