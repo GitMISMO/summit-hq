@@ -1760,6 +1760,30 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 52. MISMO Money's forecast on the money tiles (Jonathan, Jonna, Dec 4, 2026) */
+  await check('The money tiles show MISMO Money\'s forecast', async () => {
+    const files = {
+      index: { docs: { 'summits/fc-reg': 'c-summits-x-0', 'summits/fc-spon': 'c-summits-x-0' } },
+      'c-summits-x-0': { docs: {
+        'summits/fc-reg': { data: { forecasts: [{ id: '2027-winter', totalAmount: 94152.5 }, { id: '2027-spring', totalAmount: 1 }] } },
+        'summits/fc-spon': { data: { years: [{ fy: 2027, series: { budget: 212250, forecastByMonth: { Jan: 70750, Jun: 70750, Sep: 70750 } },
+          summits: [{ id: '2027-winter', budget: 65000, forecast: 65000, forecastByMonth: { Jan: 65000 } }] }] } } } } };
+    let reads = 0, writes = 0;
+    const s = await open(opts({ relay: async (r) => {
+      const u = r.request().url(); if (!/\/financials\//.test(u)) return false;
+      if (r.request().method() !== 'GET') { writes++; await r.fulfill({ status: 403, body: '{}' }); return true; }
+      const f = u.split('/financials/data/')[1]; reads++;
+      if (!files[f]) { await r.fulfill({ status: 404, body: '{}' }); return true; }
+      await r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: files[f] }) }); return true; } }));
+    await s.page.evaluate(() => window.__hqGo('reg')); await s.page.waitForTimeout(6000);
+    const d = await s.page.evaluate(async () => { const db = await window.claude.use('db'); const x = await db.doc('registration/nola').get(); return x.exists ? x.data() : null; });
+    const f = d && d.forecast;
+    expect(f && f.reg === 94152.5 && f.spon === 135750 && f.sponOwn === 65000 && f.sponSeries === 70750 && f.total === 229902.5 && f.from === 'MISMO Money',
+      'the forecast was not taken from MISMO Money: ' + JSON.stringify(f));
+    expect(reads >= 2 && !writes, 'MISMO Money was written to, or not read');
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
