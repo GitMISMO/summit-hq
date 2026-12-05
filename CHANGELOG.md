@@ -4,6 +4,7 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-05
 
+- Help now says the event app files (Speakers, Sessions and Sponsors File, Speaker Headshots) and the On the Event App ticks are no longer used: MISMO is going with MyMISMO, not the shared MBA event app (CN-186). The buttons and ticks stay until Jonna says to take them out.
 - Health alerts now go to the Failure Watcher, which emails Jonna only when she needs to approve something (CN-180). The Summit HQ Health Report job in GitHub runs the Daily Health Check's checks every 3 hours and writes them to summit-hq-data `data/health-report.json`; System Health in the page is unchanged, and no email to anyone else changes.
 
 ## 2026-12-04
