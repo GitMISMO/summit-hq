@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-05
+
+- Health alerts now go to the Failure Watcher, which emails Jonna only when she needs to approve something (CN-180). The Summit HQ Health Report job in GitHub runs the Daily Health Check's checks every 3 hours and writes them to summit-hq-data `data/health-report.json`; System Health in the page is unchanged, and no email to anyone else changes.
+
 ## 2026-12-04
 
 - Registration: the Registration Revenue, Sponsorships and Revenue + Sponsorship tiles show MISMO Money's forecast for the Summit, small, with how far along each is (Jonathan). Sponsorships counts this Summit's own forecast plus its third of the series, the same way the tile counts a series deal.
