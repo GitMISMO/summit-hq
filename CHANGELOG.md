@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-06
+
+- MyMISMO attendee list: a MISMO staff member registered under their @mba.org address now has the same registration numbers on their @mismo.org address too (and the other way round), so their name tag scans and their test badge shows the number whichever address they sign in with.
+
 ## 2026-12-05
 
 - Help now says the event app files (Speakers, Sessions and Sponsors File, Speaker Headshots) and the On the Event App ticks are no longer used: MISMO is going with MyMISMO, not the shared MBA event app (CN-186). The buttons and ticks stay until Jonna says to take them out.
