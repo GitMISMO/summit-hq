@@ -17,6 +17,9 @@ async function open(opts = {}) {
   const page = await browser.newPage({ viewport: { width: opts.w || 1440, height: opts.h || 900 } });
   const errs = [];
   page.on('pageerror', e => errs.push(e.message));
+  /* anything the page safety list (Content-Security-Policy) refuses (summit-csp, Dec 6, 2026) */
+  const csp = [];
+  page.on('console', m => { if (/Content Security Policy/i.test(m.text())) csp.push(m.text()); });
   const puts = [], shas = {};
   let ver = 0;
   const store = opts.store || {};
@@ -61,7 +64,7 @@ async function open(opts = {}) {
   await page.evaluate(() => { const d = document.getElementById('hq-backup'); if (d) d.remove(); });
   /* a change saved meanwhile by someone else */
   const external = (name, fn) => { fn(store); shas[name] = 's' + (++ver); };
-  return { browser, page, errs, puts, store, external, close: () => opts.browser ? page.close() : browser.close() };
+  return { browser, page, errs, csp, puts, store, external, close: () => opts.browser ? page.close() : browser.close() };
 }
 
 /* The shared Back-button helper (resources.mismo.org/assets/back.js) is tested as it is live:
