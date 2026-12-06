@@ -93,7 +93,7 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
      rv-<summit>-<version>   resume/<summit>/versions/<version>  (one file each)
      photo-<id>              photos/<id>            (one file per headshot)
      plans-<summit>          schedule/plans-<summit> (contract pages, floor plan;
-                             split into parts of 800 KB — the relay takes 1 MB a save)
+                             split into parts of 700 KB — the relay takes 1 MB a save)
      own-index               the list of files above that hold one document each
      feed-<name>             feeds/tasks and feeds/sponsor-list, kept current by the page
                              for the Power Automate emails to read
@@ -133,7 +133,7 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
      versions, the Trunk) every few minutes, to keep within the relay's shared GitHub budget */
   function hot(name) { return name === 'ros' || name === 'schedule' || name === 'resume' || /^people-/.test(name); }
   var FLUSH_MS = 350, RETRY_MS = 8000;
-  var CHUNK = 800000;           /* characters per part of a big one-document file */
+  var CHUNK = 700000;           /* characters per part of a big one-document file: under 70% of the relay's 1 MB (CN-277; 800,000 before Dec 6, 2026) */
   var MAX_FILE = 940000;        /* the relay takes at most 1,000,000 bytes a save */
   var SHARDS = { people: 4 };
   /* Only these people can move sessions on the Schedule's week grid (Jonna, 2026-09-26).
@@ -8175,7 +8175,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li><b>The browser&rsquo;s Back button</b> takes you to the last page you were on in the left menu, Help included. If a panel or drawer is open, Back closes it first, one at a time, the way Escape does. Forward goes the other way. Back never undoes a change; that&rsquo;s what Undo is for.</li>
         <li><b>Undo</b> steps back the last change, on any tab, including General Sessions, the Workshop and Champion Codes. It takes you to where the change was. Ctrl+Z (Cmd+Z on a Mac) does the same once you have clicked out of the box you were typing in. It is greyed out when there is nothing to take back.</li>
         <li><b>Backup</b> downloads everything Summit HQ holds as one file, or puts a backup file back.</li>
-        <li><b>System Health</b> shows whether saving, storage, the email flows and what Summit HQ reads from other systems are working. Problems in the background never pop up on the page you are working in; they are listed here instead, each as a <b>Problem</b> or <b>Warning</b> with what is wrong, since when and what fixes it. Only Jonna sees its dot (green when all is well, amber for a warning, red when something needs attention); everyone can open it.</li>
+        <li><b>System Health</b> shows whether saving, storage, the email flows and what Summit HQ reads from other systems are working. Problems in the background never pop up on the page you are working in; they are listed here instead, each as a <b>Problem</b> or <b>Warning</b> with what is wrong, since when and what fixes it. Only Jonna sees its dot (green when all is well, amber for a warning, red when something needs attention); everyone can open it. <b>Storage</b> shows how full each shared file is against the save relay’s 1 MB limit for one file: a file over 70% (716,800 bytes) is a Warning, over 90% a Problem. The Summit HQ Health Report checks every saved file the same way every 3 hours and hands any over the line to the Failure Watcher.</li>
         <li><b>Help</b> is this page.</li>
         <li><b>Sponsorship Portal</b> is the stamp that says when Summit HQ last checked the portal. <b>&#10003; 0 new changes</b> means the two are in step. <b>N new changes, not copied yet</b> means the portal has saved something Summit HQ does not have yet; it normally clears within minutes. <b>Last copy</b> is when the portal&rsquo;s information last arrived. It checks when the page opens and every 30 minutes.</li>
         <li><b>Dark Mode</b> switches the colors. The arrow at the top (or the backslash key) narrows the menu to icons.</li>
@@ -8497,7 +8497,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
     <summary><span class="hp-n">15</span>Backups, Undo and History</summary>
     <div class="hp-in">
       <ul>
-        <li><b>Undo</b> takes back the last change on any tab, one step at a time, including General Sessions, the Workshop (speakers&rsquo; People links follow) and Champion Codes (a row&rsquo;s boxes, Already Sent and No Email Needed). Undo keeps the changes made since the page was opened; after a reload, use the backup or Perry&rsquo;s saved history instead. An email that has already gone cannot be called back.</li>
+        <li><b>Undo</b> takes back the last change on any tab, one step at a time, including General Sessions, the Workshop (speakers&rsquo; People links follow) and Champion Codes (a row&rsquo;s boxes, Already Sent and No Email Needed). Undo keeps the changes made since the page was opened; after a reload, use the backup or the save relay&rsquo;s saved history instead. An email that has already gone cannot be called back.</li>
         <li><b>Backup &rarr; Download</b> saves everything (tasks, schedule, people and headshots, resume versions, registration) as one file. Do it monthly and before any big change. <b>Backup &rarr; Restore</b> writes a backup file back in. An empty Summit HQ offers to restore on its own.</li>
         <li>Every save is recorded in the data repository, so Perry can recover an earlier version of anything even without a backup.</li>
         <li>Every resume version ever issued is kept on the Resume tab.</li>
@@ -8528,7 +8528,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       <div class="hp-tblwrap"><table class="hp-tbl">
         <thead><tr><th>What You See</th><th>What to Do</th></tr></thead>
         <tbody>
-          <tr><td>A red or amber dot on <b>System Health</b> (Jonna only)</td><td>Open <b>System Health</b>. Each <b>Problem</b> or <b>Warning</b> says what stopped, since when and what fixes it: a flow (open that flow in Power Automate, check its run history, resubmit a failed run and sign in any connection showing an error; turn it back on if it was turned off), saving (keep the tab open; tell Perry if it does not clear), storage (tell Perry before the file is full), or another system Summit HQ reads (Member 360, the Sponsorship Portal, MISMO Media&rsquo;s merch inventory). The Trunk&rsquo;s merch moves for MISMO Media show there too. <b>Copy Report</b> copies everything it found, ready to paste into an email.</td></tr>
+          <tr><td>A red or amber dot on <b>System Health</b> (Jonna only)</td><td>Open <b>System Health</b>. Each <b>Problem</b> or <b>Warning</b> says what stopped, since when and what fixes it: a flow (open that flow in Power Automate, check its run history, resubmit a failed run and sign in any connection showing an error; turn it back on if it was turned off), saving (keep the tab open; tell Jonna if it does not clear), storage (tell Jonna before the file is full), or another system Summit HQ reads (Member 360, the Sponsorship Portal, MISMO Media&rsquo;s merch inventory). The Trunk&rsquo;s merch moves for MISMO Media show there too. <b>Copy Report</b> copies everything it found, ready to paste into an email.</td></tr>
           <tr><td>A line says your change will save shortly, or isn&rsquo;t saved yet</td><td>Summit HQ is waiting a few minutes before it saves (every MISMO app shares one allowance an hour for saving, and Summit HQ waits about 5 minutes, or until it resets). Your change stays on the page and is not lost: keep the tab open until the line says All changes saved. <b>System Health</b> shows when it will try again.</td></tr>
           <tr><td>Something looks broken</td><td>Open <b>System Health</b>. <b>Team Error Log</b> lists the errors anyone&rsquo;s Summit HQ has hit in the last 7 days, with who and which tab, so the problem can be found without asking around.</td></tr>
           <tr><td>The page keeps asking you to sign in, or shows nothing</td><td>Sign out and back in. If it still will not open, ask Perry to check your Summit HQ access.</td></tr>
@@ -36078,7 +36078,7 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
    send what the page queues. When one of those stops, nothing on the page used to say so —
    an email simply never went. This watches them:
    • Saving: anything waiting more than 5 minutes, or a change the relay refused.
-   • Storage: how full each shared file is against the relay's limit for one save.
+   • Storage: how full each shared file is, in bytes as stored, against 70% of the relay's 1 MB (716,800; CN-277).
    • The flows whose work the page can see: Speaker Emails (sent within a minute or two),
      Speaker Reminders (7:17 AM Mountain), New Speakers to Register (weekday mornings).
    • Errors: every error the page hits (caught from the first line of the page) is shown
@@ -36134,11 +36134,11 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     const lost=(st.problems||[]).filter(p=>p.lost && Date.now()-Date.parse(p.at)<24*60*MIN);
     const retry=(st.problems||[]).filter(p=>!p.lost && Date.now()-Date.parse(p.at)<60*MIN);
     const age=oldest? Math.round((Date.now()-oldest)/MIN) : 0;
-    if(lost.length) return Object.assign(row('save','Saving','bad', lost.length+' change'+(lost.length>1?'s were':' was')+' refused today and taken back. Make '+(lost.length>1?'them':'it')+' again; if it keeps happening, tell Perry.',
+    if(lost.length) return Object.assign(row('save','Saving','bad', lost.length+' change'+(lost.length>1?'s were':' was')+' refused today and taken back. Make '+(lost.length>1?'them':'it')+' again; if it keeps happening, tell Jonna.',
       lost.slice(-3).map(p=>when(p.at)+': '+(p.code||'error')+(p.msg? ' ('+p.msg+')':''))),{since:lost[0].at});
     const lim=r.limited? r.limited() : 0;
     if(lim) return row('save','Saving','warn','The save relay hit GitHub\u2019s hourly limit (shared by every MISMO app). Summit HQ is waiting it out until '+when(new Date(Date.now()+lim).toISOString())+(n? '; '+n+' change'+(n>1?'s are':' is')+' kept here and will save then.' : '; nothing is lost.'));
-    if(n && age>=5) return Object.assign(row('save','Saving','bad', n+' change'+(n>1?'s have':' has')+' been waiting '+age+' minutes to save. Keep this tab open; if it does not clear, the save relay may be down (tell Perry).'),{since:new Date(oldest).toISOString()});
+    if(n && age>=5) return Object.assign(row('save','Saving','bad', n+' change'+(n>1?'s have':' has')+' been waiting '+age+' minutes to save. Keep this tab open; if it does not clear, the save relay may be down (tell Jonna).'),{since:new Date(oldest).toISOString()});
     if(st.offline) return row('save','Saving','warn','Cannot reach the save relay right now. Changes wait here and save when it is back.');
     if(retry.length) return Object.assign(row('save','Saving','warn','A save had to be tried again in the last hour'+(n? '; '+n+' still waiting.' : ', and went through.'), retry.slice(-2).map(p=>when(p.at)+': '+(p.code||'error'))),{since:retry[0].at});
     return row('save','Saving','ok', n? n+' change'+(n>1?'s':'')+' saving now.' : 'Every change is saved'+(st.savedAt? '. Last save '+when(st.savedAt)+'.' : '.'));
@@ -36147,18 +36147,24 @@ body.railmini #hh-btn .hh-dot{left:24px;top:7px}
     'team-travel':'MISMO Team Travel','speaker-email':'Speaker Email Wording',trunk:'The Trunk',specs:'Hotel Specs','sponsor-agenda':'Sponsor Agenda Marks','sponsor-email':'Sponsor Email Wording','champion-codes':'Champion Codes','mymismo-slides':'MyMISMO Slides','mymismo-alerts':'MyMISMO Alerts','mymismo-wifi':'Summit Wi-Fi','mymismo-next':'Next Summit'};
   const nice=name=>{ const m=String(name).match(/^(.*?)-(\d+)$/); if(m && FRIENDLY[m[1]]) return FRIENDLY[m[1]]+' (Part '+(Number(m[2])+1)+')';
     return FRIENDLY[name] || String(name).replace(/--/g,' / ').replace(/-/g,' ').replace(/\b\w/g,c=>c.toUpperCase()); };
+  /* Storage (CN-277, approved by Jonna Dec 6, 2026): each shared file this page has loaded, measured in bytes as the
+     relay stores it (two-space JSON), against 70% of the relay's 1 MB one-file limit (716,800 bytes; 90% is 921,600).
+     The Summit HQ Health Report job in summit-hq-data (tools/health-report.mjs, key storage) checks every saved file
+     the same way every 3 hours, so the Failure Watcher picks up a file over the line even when nobody has this open. */
+  const STORE_MB=1024000, STORE_WARN=716800, STORE_BAD=921600;
   function chkStorage(){
     const r=R(); if(!r) return row('store','Storage','off','Not loaded yet.');
-    const cap=(r.config&&r.config.MAX_FILE)||940000, files=r.files||{}, sizes=[];
+    const files=r.files||{}, sizes=[], enc=new TextEncoder();
     Object.keys(files).forEach(k=>{ const f=files[k]; if(!f.loaded || f.own || !f.server) return;
-      let n=0; try{ n=JSON.stringify(f.server).length; }catch(e){} sizes.push({name:k, n, pct:Math.round(n*100/cap)}); });
+      let n=0; try{ n=enc.encode(JSON.stringify(f.server,null,2)).length; }catch(e){} sizes.push({name:k, n, pct:Math.round(n*100/STORE_MB)}); });
     sizes.sort((a,b)=>b.n-a.n);
-    const top=sizes.slice(0,4), worst=top[0];
-    const lvl=!worst? 'ok' : worst.pct>=90? 'bad' : worst.pct>=70? 'warn' : 'ok';
-    const bars='<div class="hh-bars">'+top.map(s=>'<div><span>'+esc(nice(s.name))+'</span><span>'+s.pct+'%</span><i><s class="'+(s.pct>=90?'bad':s.pct>=70?'warn':'')+'" style="width:'+Math.min(100,s.pct)+'%"></s></i></div>').join('')+'</div>';
-    const line=!worst? 'Nothing loaded yet.' : lvl==='bad'? nice(worst.name)+' is '+worst.pct+'% full. Tell Perry before it reaches 100%: saves to it would stop.'
-      : lvl==='warn'? nice(worst.name)+' is '+worst.pct+'% full. Plenty for now; worth splitting before next year.'
-      : 'Every shared file has room. The fullest is '+worst.pct+'% full.';
+    const top=sizes.slice(0,4), worst=top[0], lv=n=>n>STORE_BAD? 'bad' : n>STORE_WARN? 'warn' : '';
+    const lvl=!worst? 'ok' : lv(worst.n)||'ok';
+    const kb=n=>Math.round(n/1024).toLocaleString('en-US')+' KB';
+    const bars='<div class="hh-bars">'+top.map(s=>'<div><span>'+esc(nice(s.name))+'</span><span>'+s.pct+'%</span><i><s class="'+lv(s.n)+'" style="width:'+Math.min(100,s.pct)+'%"></s></i></div>').join('')+'</div>';
+    const line=!worst? 'Nothing loaded yet.' : lvl==='bad'? nice(worst.name)+' is '+kb(worst.n)+' ('+worst.pct+'% of the save relay\u2019s 1 MB limit for one file). Tell Jonna before it reaches 100%: saves to it would stop.'
+      : lvl==='warn'? nice(worst.name)+' is '+kb(worst.n)+' ('+worst.pct+'% of the save relay\u2019s 1 MB limit for one file), over the 70% line. Worth splitting before it grows more.'
+      : 'Every shared file has room. The fullest is '+worst.pct+'% of the 1 MB limit; files over 70% show here and in the health report.';
     return row('store','Storage',lvl,line,[],bars);
   }
   async function chkSpeakerEmails(){

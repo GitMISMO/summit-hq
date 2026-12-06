@@ -251,6 +251,21 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(u.errs); await u.close();
   });
 
+  /* CN-277 (Dec 6, 2026): Storage measures bytes as stored and warns past 70% of the relay's 1 MB (716,800 bytes) */
+  await check('System Health Storage warns past 70% of 1 MB', async () => {
+    const ros = JSON.parse(fs.readFileSync(path.join(__dirname, 'sample-ros.json'), 'utf8'));
+    const s = await open(opts());
+    let r = await s.page.evaluate(async () => (await window.__hqHealth.run()).rows.find(x => x.key === 'store'));
+    await s.close();
+    expect(r && r.level === 'ok', 'a small file was not ok: ' + JSON.stringify(r));
+    ros.docs['notes/big'] = { text: 'x'.repeat(705000) };   // about 722,000 bytes as stored
+    const t = await open(opts({ store: { ros } }));
+    r = await t.page.evaluate(async () => (await window.__hqHealth.run()).rows.find(x => x.key === 'store'));
+    await t.close();
+    expect(r && r.level === 'warn' && /over the 70% line/.test(r.line) && /KB/.test(r.line), 'a file over 716,800 bytes was not a warning: ' + JSON.stringify(r));
+    expect(!/Perry/.test(r.line), 'the Storage line still names Perry: ' + r.line);
+  });
+
   /* 9. Errors are caught and logged for the team */
   await check('Errors reach the team log', async () => {
     const s = await open(opts());

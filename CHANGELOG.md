@@ -4,6 +4,8 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-06
 
+- System Health › Storage now measures each shared file in bytes as stored and warns from 70% of the save relay's 1 MB limit for one file (716,800 bytes), and the Summit HQ Health Report checks every saved file the same way every 3 hours, naming any over the line for the Failure Watcher. Big files are now split into 700 KB parts so no part sits over the line (CN-277).
+- System Health and Help now say to tell Jonna, not Perry, when saving or storage needs the save relay looked at (Jonna runs the relay since Dec 2, 2026).
 - Summit HQ and its four public forms now carry a page safety list (Content-Security-Policy): code can load only from Summit HQ itself, and records can be sent only to the save relay (the forms: only to their Power Automate flows), so a script slipped in from outside can't run or send anything away. A check fails if a page loses it (CN-228, summit-csp).
 - DATA-INVENTORY.md lists the personal data Summit HQ holds, where, what counts as activity, how long it is kept, and how many people MISMO's retention rule would clear now (none). No data was changed (CN-228, summit-inventory).
 - MyMISMO attendee list: a MISMO staff member registered under their @mba.org address now has the same registration numbers on their @mismo.org address too (and the other way round), so their name tag scans and their test badge shows the number whichever address they sign in with.
