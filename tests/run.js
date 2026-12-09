@@ -1885,6 +1885,33 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 55. A segment can have more than one sponsor (Amy, Dec 9, 2026) */
+  await check('A General Sessions segment takes more than one sponsor', async () => {
+    const s = await open(opts());
+    await s.page.evaluate(async () => { const db = await window.claude.use('db');
+      await db.doc('schedule/gs-nola').set({ start: '09:00', end: '16:30', items: [
+        { id: 'g1', kind: 'Welcome', title: 'Welcome & Sponsor Thank You', desc: '', dur: 10, web: true, sponsor: 'Dark Matter', people: [] }] }); });
+    await s.page.waitForTimeout(3000); await s.page.reload(); await s.page.waitForTimeout(5000);
+    await s.page.evaluate(() => window.__hqGo('gs')); await s.page.waitForTimeout(4000);
+    let answer = '';
+    s.page.on('dialog', d => d.accept(answer));
+    const add = async name => { answer = name; await s.page.evaluate(() => { const sel = document.querySelector('#app-gs .gs-spon select'); sel.value = '__other'; sel.dispatchEvent(new Event('change', { bubbles: true })); }); await s.page.waitForTimeout(800); };
+    await add('Guidehouse'); await add('Sample Co');
+    const tags = () => s.page.evaluate(() => [...document.querySelectorAll('#app-gs .gs-spon .gs-sptag')].map(t => t.firstChild.textContent));
+    expect(JSON.stringify(await tags()) === JSON.stringify(['Dark Matter', 'Guidehouse', 'Sample Co']), 'the three sponsors are not shown: ' + JSON.stringify(await tags()));
+    /* the × takes one off */
+    await s.page.evaluate(() => [...document.querySelectorAll('#app-gs .gs-spon .gs-sptag')].find(t => /Sample Co/.test(t.textContent)).querySelector('button').click());
+    await s.page.waitForTimeout(6000);
+    expect(JSON.stringify(await tags()) === JSON.stringify(['Dark Matter', 'Guidehouse']), 'the × did not take the sponsor off: ' + JSON.stringify(await tags()));
+    const it = (((s.store.schedule || {}).docs || {})['schedule/gs-nola'] || {}).items[0];
+    expect(it && it.sponsor === 'Dark Matter' && JSON.stringify(it.sponsors) === '["Dark Matter","Guidehouse"]', 'the sponsors were not saved: ' + JSON.stringify(it));
+    const ws = (((((s.store['feed-website-agenda'] || {}).doc || {}).summits || {}).nola || {}).gs || {}).sessions || [];
+    expect(ws[0] && ws[0].sponsor === 'Dark Matter' && JSON.stringify(ws[0].sponsors) === '["Dark Matter","Guidehouse"]', 'the website did not get both sponsors: ' + JSON.stringify(ws[0]));
+    const lu = await s.page.evaluate(() => (document.querySelector('#app-gs .gs-lusp') || {}).textContent || '');
+    expect(!lu || lu === 'Sponsored by Dark Matter and Guidehouse', 'the running order does not name both: ' + lu);
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
