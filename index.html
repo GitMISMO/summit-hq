@@ -8005,7 +8005,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <ol class="hp-steps">
           <li><b>Each week, start on Run of Show.</b> Next Up and anything in red come first; mark what needs talking through <b>Need to Discuss</b> so it lands in the Planning Meeting.</li>
           <li><b>Build the week on the Schedule.</b> Drag sessions into rooms, use <b>Arrangement Options</b> for a clean week, and follow the Schedule Timeline for the Chair Survey and the finalized grid.</li>
-          <li><b>Build Tuesday on General Sessions</b>: the running order, who is on each segment and who sponsors it.</li>
+          <li><b>Build Tuesday on General Sessions</b>: the running order, who is on each segment and who sponsors it. A segment can have more than one sponsor: pick one under <b>Sponsored by</b>, then <b>+ Add another sponsor</b>; the &times; beside a name takes it off.</li>
           <li><b>Add speakers on People.</b> Each one you add goes on Bernie&rsquo;s next morning list to register on its own.</li>
           <li><b>Ask the MISMO team for their travel dates</b> from <b>MISMO Team at the Summit</b> on People: press <b>Ask for Travel Dates</b>, check the email and send it. Check who Bernie should register and press <b>Send to Bernie</b>; he only registers them, so his email has names and emails, not dates. Once everyone&rsquo;s dates are in, press <b>Send the Rooming List to Ros</b> for the hotel reservations (it stays greyed out, naming who still needs dates, until then; if dates change after it goes, it offers <b>Send Ros the Updated Rooming List</b>).</li>
           <li><b>The Registration Desk</b> (Registration Desk in the left menu, or resources.mismo.org/summit-hq/?desk) is Bernie&rsquo;s one page for every registration task: sponsor invoices, sponsor codes and payment chases from the Sponsorship Portal, Champion codes, speakers, the Board, and the MISMO Team and guests, with The Trunk one click away. Only Bernie, you, Amy and Kelly can open it. The sponsor code email starts in Test (to you only); only you can switch it to <b>Live</b>, on the Desk&rsquo;s Sponsors card.</li>
@@ -32309,7 +32309,10 @@ window.__desk={
 :is(#app-gs,#app-wk) .gs-bul{position:absolute;top:5px;right:6px;font:inherit;font-size:11px;font-weight:700;line-height:1;padding:4px 6px;
   border:1px solid var(--line);border-radius:3px;background:var(--surface-2,var(--surface));color:var(--ink-3);cursor:pointer;opacity:.75}
 :is(#app-gs,#app-wk) .gs-bul:hover,:is(#app-gs,#app-wk) .gs-dwrap:focus-within .gs-bul{opacity:1;color:var(--ink);border-color:var(--accent)}
-:is(#app-gs,#app-wk) .gs-spon{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;color:var(--ink-3)}
+:is(#app-gs,#app-wk) .gs-spon{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:6px;font-size:12px;color:var(--ink-3)}
+:is(#app-gs,#app-wk) .gs-sptag{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 8px;border:1px solid var(--accent);border-radius:3px;color:var(--accent);font-weight:700;font-size:12px;background:var(--surface)}
+:is(#app-gs,#app-wk) .gs-spx{border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:1;padding:0 4px;cursor:pointer;border-radius:2px}
+:is(#app-gs,#app-wk) .gs-spx:hover{background:var(--accent);color:#fff}
 :is(#app-gs,#app-wk) .gs-spon-l{font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700}
 :is(#app-gs,#app-wk) .gs-spon select{font:inherit;font-size:12px;padding:2px 6px;border:1px solid var(--line);border-radius:3px;background:var(--surface);color:var(--ink);max-width:260px}
 :is(#app-gs,#app-wk) .gs-spon.on select{border-color:var(--accent);color:var(--accent);font-weight:700}
@@ -32895,7 +32898,7 @@ function webEntry(){
   const fn=gsFn();
   return {label:C.label, day:C.dayName, date:tuesdayLabel(), room:(fn&&fn.room)||'',
     sessions: timeline().filter(r=>r.it.web).map(r=>{ const it=r.it;
-      const o={start:clock(r.s), end:clock(r.e), kind:it.kind, title:it.title||it.kind, desc:it.desc||'', sponsor:it.sponsor||'', brk:SOFT.has(it.kind),
+      const o={start:clock(r.s), end:clock(r.e), kind:it.kind, title:it.title||it.kind, desc:it.desc||'', sponsor:it.sponsor||'', sponsors:spList(it), brk:SOFT.has(it.kind),
         people:(it.people||[]).map(ref=>{ const p=personById(ref.id); if(!p) return null;
           return {name:p.n||'', title:p.t||'', company:p.c||'', role:ref.role||personRole(it), photo:p.thumb? photoFile(p.i) : '', photoUrl:p.purl||'', bio:webBio(p.bio)}; }).filter(Boolean)};
       const m=breakMenu(r); if(m) o.menu=m;
@@ -32965,7 +32968,7 @@ function gfxEntries(){
         photo:p.thumb? photoFile(p.i) : '', photoUrl:p.purl||'', hasPhoto:!!(p.thumb||p.purl), photoAt:p.thumb? String(p.thumb).length : 0}; }).filter(Boolean);
     const e={summit:{id:vid, name:(v&&v.name)||'', city:(v&&v.city)||'', dates:(v&&v.dates)||''},
       part:C.label, day:C.dayName, date:tuesdayLabel(), start:clock(r.s), end:clock(r.e),
-      kind:it.kind||'', title:it.title||it.kind||'', sponsor:it.sponsor||'', people};
+      kind:it.kind||'', title:it.title||it.kind||'', sponsor:it.sponsor||'', sponsors:spList(it), people};
     e.sig=gfxSig(JSON.stringify(e));
     people.forEach(x=>{ delete x.photoAt; });
     e.final=it.final; e.finalBy=it.finalBy||'';
@@ -33019,6 +33022,13 @@ function syncFromPeople(){
   if(ch){ uMuted=true; touch(); uMuted=false; }
   return ch;
 }
+/* Amy, Dec 9, 2026: a segment can have more than one sponsor. it.sponsors holds them all, in
+   order; it.sponsor stays the first, so anything that reads one name keeps working. */
+function spList(it){ const a=Array.isArray(it&&it.sponsors)? it.sponsors.map(x=>String(x||'').trim()).filter(Boolean) : [];
+  return a.length? a : (it&&it.sponsor? [String(it.sponsor)] : []); }
+function spText(it){ const a=spList(it); return a.length<2? (a[0]||'') : a.slice(0,-1).join(', ')+' and '+a[a.length-1]; }
+function spSet(it, a){ a=[...new Set((a||[]).map(x=>String(x||'').trim()).filter(Boolean))];
+  if(a.length>1) it.sponsors=a; else delete it.sponsors; it.sponsor=a[0]||''; }
 /* Jonna, 2026-10-29: who sponsors a segment — the portal's sponsors for this summit, or typed */
 function sponsorNamesGS(){
   let rows=[]; try{ rows=window.__portalSponsors ? window.__portalSponsors(vid) : []; }catch(e){ rows=[]; }
@@ -33133,7 +33143,7 @@ function dayRibbon(tl,from,to){
     seg.style.left=((row.s-from)/span*100).toFixed(2)+'%';
     seg.style.width=Math.max(0.6,(row.e-row.s)/span*100).toFixed(2)+'%';
     const who=(it.people||[]).length;
-    seg.title=clock(row.s)+'\u2013'+clock(row.e)+' \u00b7 '+(it.title||it.kind||'Segment')+(who?' \u00b7 '+who+' speaker'+(who===1?'':'s'):'')+(it.sponsor?' \u00b7 Sponsored by '+it.sponsor:'');
+    seg.title=clock(row.s)+'\u2013'+clock(row.e)+' \u00b7 '+(it.title||it.kind||'Segment')+(who?' \u00b7 '+who+' speaker'+(who===1?'':'s'):'')+(it.sponsor?' \u00b7 Sponsored by '+spText(it):'');
     if((row.e-row.s)/span>0.06) seg.appendChild(el('span',null,it.title||it.kind||''));
     seg.addEventListener('click',()=>{ const c=[...document.querySelectorAll('#app-'+C.p+' .gs-item')].find(n=>n.dataset.id===String(it.id)); if(c){ c.scrollIntoView({behavior:'smooth',block:'center'}); c.classList.add('gs-flash'); setTimeout(()=>c.classList.remove('gs-flash'),1400); } });
     bar.appendChild(seg);
@@ -33162,7 +33172,7 @@ function dayRibbon(tl,from,to){
     if(!ppl.length) faces.appendChild(el('span','gs-lunone','Speakers to come'));
     c.appendChild(faces);
     c.appendChild(el('span','gs-lus', ppl.map(p=>String(p.n||'').split(/\s+/)[0]).join(', ')));
-    if(it.sponsor) c.appendChild(el('span','gs-lusp','Sponsored by '+it.sponsor));
+    if(it.sponsor) c.appendChild(el('span','gs-lusp','Sponsored by '+spText(it)));
     c.style.animationDelay=(ix*40)+'ms';
     c.addEventListener('click',()=>go(it));
     lu.appendChild(c);
@@ -33216,7 +33226,7 @@ function card(row, over){
   const tm=el('div','gs-time'); tm.appendChild(document.createTextNode(clockShort(row.s)));
   tm.appendChild(el('small',null,'to '+clockShort(row.e)));
   if(it.at) tm.appendChild(el('span','pin','Pinned'));
-  if(it.sponsor){ const sb=el('span','gs-sponsored','Sponsored'); sb.title='Sponsored by '+it.sponsor; tm.appendChild(document.createElement('br')); tm.appendChild(sb); }
+  if(it.sponsor){ const sb=el('span','gs-sponsored','Sponsored'); sb.title='Sponsored by '+spText(it); tm.appendChild(document.createElement('br')); tm.appendChild(sb); }
   if(lend){ tm.appendChild(document.createElement('br')); const lb=el('span','gs-lend','Lender'); lb.style.display='inline-block'; lb.style.marginTop='4px'; lb.style.cursor='default'; lb.title='A lender is speaking in this session'; tm.appendChild(lb); }
   c.appendChild(tm);
 
@@ -33303,14 +33313,21 @@ function card(row, over){
   /* Sponsored by */
   const sp=el('div','gs-spon'+(it.sponsor?' on':''));
   sp.appendChild(el('span','gs-spon-l','Sponsored by'));
-  const ss=document.createElement('select');
-  const names=sponsorNamesGS(); if(it.sponsor && names.indexOf(it.sponsor)<0) names.unshift(it.sponsor);
-  [['','No sponsor']].concat(names.map(n=>[n,n])).concat([['__other','Someone else\u2026']]).forEach(([v2,l])=>{
-    const o=document.createElement('option'); o.value=v2; o.textContent=l; if(v2===(it.sponsor||'')) o.selected=true; ss.appendChild(o); });
+  /* Amy, Dec 9, 2026: as many sponsors as the segment has, each with its own × to take it off */
+  const cur=spList(it);
+  cur.forEach(n=>{ const tg=el('span','gs-sptag'); tg.appendChild(document.createTextNode(n));
+    const x=el('button','gs-spx','\u00d7'); x.type='button'; x.title='Take '+n+' off this segment'; x.setAttribute('aria-label','Take '+n+' off');
+    x.addEventListener('click',()=>{ spSet(it, cur.filter(y=>y!==n)); touch(); render(); });
+    tg.appendChild(x); sp.appendChild(tg); });
+  const ss=document.createElement('select'); ss.setAttribute('aria-label','Add a sponsor');
+  const names=sponsorNamesGS().filter(n=>cur.indexOf(n)<0);
+  [['', cur.length? '+ Add another sponsor' : 'No sponsor']].concat(names.map(n=>[n,n])).concat([['__other','Someone else\u2026']]).forEach(([v2,l])=>{
+    const o=document.createElement('option'); o.value=v2; o.textContent=l; ss.appendChild(o); });
   ss.addEventListener('change',()=>{
     let v2=ss.value;
-    if(v2==='__other'){ v2=(prompt('Who is sponsoring this segment?', it.sponsor||'')||'').trim(); }
-    it.sponsor=v2||''; touch(); render(); });
+    if(v2==='__other'){ v2=(prompt('Who is sponsoring this segment?','')||'').trim(); }
+    if(v2){ spSet(it, cur.concat([v2])); touch(); }
+    render(); });
   sp.appendChild(ss);
   m.appendChild(sp);
 
@@ -33522,7 +33539,7 @@ function printAgenda(){
   const v=venue(), fn=gsFn(), tl=timeline();
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const rows=tl.map(r=>{ const it=r.it; const ppl=(it.people||[]).map(ref=>{ const p=personById(ref.id); if(!p) return ''; return '<div class="p"><b>'+esc(p.n)+'</b>'+(p.t||p.c?', '+esc([p.t,p.c].filter(Boolean).join(', ')):'')+(ref.role&&ref.role!=='Speaker'?' <i>('+esc(ref.role)+')</i>':'')+'</div>'; }).join('');
-    return '<tr class="'+(SOFT.has(it.kind)?'soft':'')+'"><td class="t">'+clockShort(r.s)+'–'+clockShort(r.e)+'</td><td><div class="k">'+esc(it.kind)+'</div><div class="h">'+esc(it.title||it.kind)+'</div>'+(it.desc?'<div class="d">'+esc(it.desc).replace(/\n/g,'<br>')+'</div>':'')+(it.sponsor?'<div class="sp">Sponsored by '+esc(it.sponsor)+'</div>':'')+ppl+'</td></tr>'; }).join('');
+    return '<tr class="'+(SOFT.has(it.kind)?'soft':'')+'"><td class="t">'+clockShort(r.s)+'–'+clockShort(r.e)+'</td><td><div class="k">'+esc(it.kind)+'</div><div class="h">'+esc(it.title||it.kind)+'</div>'+(it.desc?'<div class="d">'+esc(it.desc).replace(/\n/g,'<br>')+'</div>':'')+(it.sponsor?'<div class="sp">Sponsored by '+esc(spText(it))+'</div>':'')+ppl+'</td></tr>'; }).join('');
   const html='<!doctype html><html><head><meta charset="utf-8"><title>'+C.label+' Agenda</title><style>'+
     'body{font-family:Arial,Helvetica,sans-serif;color:#0d314c;margin:28px 36px}h1{font-size:22px;margin:0}.s{color:#6c899f;font-size:13px;margin:4px 0 18px}'+
     'hr{border:0;border-top:3px solid #74bfeb;margin:0 0 14px}table{width:100%;border-collapse:collapse}td{vertical-align:top;padding:9px 10px;border-bottom:1px solid #e5eef5;font-size:13px}'+
@@ -33536,7 +33553,7 @@ function printAgenda(){
 /* ---------- the event app's sessions file reads these ---------- */
 window['__'+C.p+'Segments']=function(forVid){
   if(!doc || forVid!==vid) return null;
-  return timeline().map(r=>({key:segKey(r.it), name:(r.it.title||r.it.kind), kind:r.it.kind, start:r.s, end:r.e, desc:r.it.desc||'', sponsor:r.it.sponsor||'', web:!!r.it.web,
+  return timeline().map(r=>({key:segKey(r.it), name:(r.it.title||r.it.kind), kind:r.it.kind, start:r.s, end:r.e, desc:r.it.desc||'', sponsor:r.it.sponsor||'', sponsors:spList(r.it), web:!!r.it.web,
     people:(r.it.people||[]).map(p=>({id:p.id, role:p.role||'Speaker'}))}));
 };
 
