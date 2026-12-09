@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-09
+
+- Registration: every Weekly Report tile now shows last year's final number (the compared Summit's Post report) with how much of it this year has reached, e.g. Registration Revenue: Last year's final: $87,751 · 71% (Brian).
+
 ## 2026-12-06
 
 - System Health › Storage now measures each shared file in bytes as stored and warns from 70% of the save relay's 1 MB limit for one file (716,800 bytes), and the Summit HQ Health Report checks every saved file the same way every 3 hours, naming any over the line for the Failure Watcher. Big files are now split into 700 KB parts so no part sits over the line (CN-277).

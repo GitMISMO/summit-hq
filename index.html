@@ -8351,6 +8351,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       <p>The weekly registration report for the Summit picked, compared with last year at the same week. Week 0 is the Friday before the Summit opens.</p>
       <ul>
         <li><b>The numbers update themselves every morning.</b> At 6 AM Eastern each day, Reporting Services emails the registrations from Aptify (the report <b>SummitHQ_Registration</b> in the Mismo folder on reports.mba.org) to mismosummit@mba.org, with Jonna copied. The <b>Summit HQ - Registration Weekly Pull</b> flow saves it, and the first time anyone opens Summit HQ afterward, Registration takes in this year&rsquo;s registrants (in person and virtual), last year&rsquo;s for the same summit, and this week&rsquo;s row on Week-by-Week History (a week runs Saturday to Friday, so the row fills in through the week and Friday&rsquo;s report is the one that stands). A company keeps the category it was given before; a new one gets one from its Aptify company type. Sponsorships carry over from the last week that had them. Nobody uploads anything.</li>
+        <li><b>Last year&rsquo;s final</b> on every tile is the number the Summit you are compared with ended at (its Post report), with how much of it this year has reached so far (Brian).</li>
         <li><b>Forecast</b> on the Registration Revenue, Sponsorships and Revenue + Sponsorship tiles is MISMO Money&rsquo;s forecast for this Summit, with how far along it is: registration from Summit Registration Forecasting, and sponsorships from Summit Sponsorships Forecasting (this Summit&rsquo;s own plus its third of the series, the way the Sponsorships tile counts a series deal). Point at it for the breakdown. Summit HQ only reads it, when someone who can open MISMO Money opens Registration, and keeps it here so everyone sees it; change the forecast in MISMO Money and the tiles follow.</li>
         <li><b>Update the Numbers</b> still loads files by hand (Vanessa&rsquo;s dashboard exports), and <b>Week-by-Week History</b> takes a Friday&rsquo;s numbers typed in. Whichever came in last stands.</li>
         <li>Registrations come from the Aptify view <b>Event Attendance w/ Prompt</b>, run with the Summit&rsquo;s name so it counts in-person and virtual. Sponsorship dollars come from the Sponsorship Portal&rsquo;s Money tab.</li>
@@ -9024,10 +9025,12 @@ textarea,input,select{font-family:var(--ui,inherit)}
     const cur=rows.filter(r=>r.summit_year===year).sort((a,b)=>a.weeks_prior-b.weeks_prior);
     const latest=cur[0], previous=cur[1]||null;
     const prior=rows.find(r=>r.summit_year===year-1 && r.weeks_prior===latest.weeks_prior)||null;
+    /* Brian, Dec 9, 2026: last year's final numbers (its Post report), to see how far along this year is */
+    const final=rows.find(r=>r.summit_year===year-1 && r.weeks_prior===-1)||null;
     const by={};
     METRICS.forEach(([m])=>{
-      const c=latest[m], p=prior? prior[m] : null, w=previous? previous[m] : null;
-      by[m]={current:c, prior:p, vs_prior:c!=null&&p!=null?c-p:null, last_week:w, vs_last_week:c!=null&&w!=null?c-w:null};
+      const c=latest[m], p=prior? prior[m] : null, w=previous? previous[m] : null, f=final? final[m] : null;
+      by[m]={current:c, prior:p, vs_prior:c!=null&&p!=null?c-p:null, last_week:w, vs_last_week:c!=null&&w!=null?c-w:null, final:f};
     });
     const sz=season();
     return {by, year, latest, previous, prior, weeks_prior:latest.weeks_prior,
@@ -9441,6 +9444,14 @@ textarea,input,select{font-family:var(--ui,inherit)}
       const p=el('span','p','Last year: '); p.appendChild(el('b',null,fmt(kind,r.prior)));
       if(r.vs_prior!=null){ p.appendChild(document.createTextNode(' ')); p.appendChild(el('span','d '+tone(r.vs_prior),'('+signed(kind,r.vs_prior)+')')); }
       t.appendChild(p);
+      /* Brian, Dec 9, 2026: last year's final, fixed, and how much of it this year has reached */
+      if(r.final!=null && rep.weeks_prior!==-1){
+        const fp=r.current!=null && r.final? Math.round(r.current/r.final*100) : null;
+        const fl=el('span','p ws-fin','Last year\u2019s final: '); fl.appendChild(el('b',null,fmt(kind,r.final)));
+        if(fp!=null) fl.appendChild(document.createTextNode(' \u00b7 '+fp+'%'));
+        fl.title='The '+rep.prior_summit+'\u2019s final number, from its Post report'+(fp!=null? '. This year is at '+fp+'% of it.' : '.');
+        t.appendChild(fl);
+      }
       const w=el('span','p','Since last Friday: ');
       w.appendChild(el('span','d '+tone(r.vs_last_week), r.vs_last_week==null?'—':signed(kind,r.vs_last_week)));
       t.appendChild(w);
