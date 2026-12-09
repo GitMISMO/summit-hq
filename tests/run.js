@@ -1776,9 +1776,12 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
   });
 
   /* 52. MISMO Money's forecast on the money tiles (Jonathan, Jonna, Dec 4, 2026) */
-  await check('The money tiles show MISMO Money\'s forecast', async () => {
+  await check('The money tiles show MISMO Money\'s budget', async () => {
     const files = {
-      index: { docs: { 'summits/fc-reg': 'c-summits-x-0', 'summits/fc-spon': 'c-summits-x-0' } },
+      index: { docs: { 'summits/fc-reg': 'c-summits-x-0', 'summits/fc-spon': 'c-summits-x-0', 'financials/soa-mismo-2027': 'c-fin-x-0' } },
+      'c-fin-x-0': { docs: { 'financials/soa-mismo-2027': { items: [
+        { n: 'Events', s: 'R', m: { B: { 3: 147416.66, 8: 185416.66 } } }, { n: 'Event Registration Fees', s: 'R', m: { B: { 3: 94152.5, 8: 1 } } },
+        { n: 'Events', s: 'E', m: { B: { 3: 999 } } }] } } },
       'c-summits-x-0': { docs: {
         'summits/fc-reg': { data: { forecasts: [{ id: '2027-winter', totalAmount: 94152.5 }, { id: '2027-spring', totalAmount: 1 }] } },
         'summits/fc-spon': { data: { years: [{ fy: 2027, series: { budget: 212250, forecastByMonth: { Jan: 70750, Jun: 70750, Sep: 70750 } },
@@ -1795,7 +1798,16 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     const f = d && d.forecast;
     expect(f && f.reg === 94152.5 && f.spon === 135750 && f.sponOwn === 65000 && f.sponSeries === 70750 && f.total === 229902.5 && f.from === 'MISMO Money',
       'the forecast was not taken from MISMO Money: ' + JSON.stringify(f));
-    expect(reads >= 2 && !writes, 'MISMO Money was written to, or not read');
+    expect(f && f.budFy === 2027 && f.budReg === 94152.5 && f.budSpon === 147416.66 && f.budTotal === 241569.16, 'the budget was not taken from the Statement of Activities: ' + JSON.stringify(f));
+    await s.page.evaluate(async () => { const db = await window.claude.use('db'); const x = await db.doc('registration/nola').get(); const d = x.data();
+      d.weekly = [{ summit_year: 2027, weeks_prior: 4, report_date: '2026-12-09', total_registered: 231, in_person: 189, virtual: 42, registration_revenue: 61920, sponsorships: 73500, registration_plus_sponsorships: 135420 }];
+      await db.doc('registration/nola').set(d); });
+    await s.page.reload(); await s.page.waitForTimeout(4000);
+    await s.page.evaluate(() => window.__hqGo('reg')); await s.page.waitForTimeout(2500);
+    const lines = await s.page.evaluate(() => [...document.querySelectorAll('#rg-tiles .ws-bud')].map(x => x.textContent));
+    expect(lines.length === 3 && lines.every(t => /^Budget: /.test(t)) && lines.some(t => /\$147,417/.test(t)) && lines.some(t => /\$241,569/.test(t)),
+      'the tiles do not show the budget: ' + JSON.stringify(lines));
+    expect(reads >= 3 && !writes, 'MISMO Money was written to, or not read');
     noErrors(s.errs); await s.close();
   });
 
