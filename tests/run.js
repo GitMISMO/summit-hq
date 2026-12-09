@@ -1856,6 +1856,23 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     expect(!bad.length, bad.join('\n'));
   });
 
+  /* 54. Last year's final on every report tile (Brian, Dec 9, 2026) */
+  await check('Each report tile shows last year\'s final and how far along this year is', async () => {
+    const row = (y, w, d, t, ip, v, rr, sp) => ({ summit_year: y, weeks_prior: w, report_date: d, summit: y + ' Winter Summit', total_registered: t, in_person: ip, virtual: v,
+      registration_revenue: rr, sponsorships: sp, registration_plus_sponsorships: rr + sp, source: 'test' });
+    const weekly = [row(2027, 5, '2026-12-04', 223, 183, 40, 59922, 73500), row(2027, 4, '2026-12-09', 231, 189, 42, 61920, 73500),
+      row(2026, 4, '2025-12-12', 184, 154, 30, 52408, 95750), row(2026, -1, '', 328, 220, 108, 87751, 135750)];
+    const s = await open(opts());
+    await s.page.evaluate(async w => { const db = await window.claude.use('db'); await db.doc('registration/nola').set({ weekly: w, files: {} }); }, weekly);
+    await s.page.reload(); await s.page.waitForTimeout(4000);
+    await s.page.evaluate(() => window.__hqGo('reg')); await s.page.waitForTimeout(2500);
+    const tiles = await s.page.evaluate(() => [...document.querySelectorAll('#rg-tiles .ws-tile')].map(t => ({ k: t.querySelector('.k').textContent, fin: (t.querySelector('.ws-fin') || {}).textContent || '' })));
+    const want = { 'Total Registered': '328 · 70%', 'In-Person': '220 · 86%', 'Virtual': '108 · 39%', 'Registration Revenue': '$87,751 · 71%', 'Sponsorships': '$135,750 · 54%', 'Revenue + Sponsorship': '$223,501 · 61%' };
+    const bad = Object.entries(want).filter(([k, v]) => { const t = tiles.find(x => x.k === k); return !t || t.fin !== 'Last year\u2019s final: ' + v; });
+    expect(tiles.length === 6 && !bad.length, 'the tiles do not show last year\'s final: ' + JSON.stringify(tiles));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
