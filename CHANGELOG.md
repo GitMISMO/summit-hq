@@ -4,6 +4,7 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-09
 
+- Registration: the money tiles show Budget again instead of Forecast, and the figure is now the Board-approved budget from MISMO Money's FY Statement of Activities for the Summit's month (Winter 2027: registration $94,153, sponsorships $147,417, together $241,569), not the forecast (Jonna).
 - Registration: every Weekly Report tile now shows last year's final number (the compared Summit's Post report) with how much of it this year has reached, e.g. Registration Revenue: Last year's final: $87,751 · 71% (Brian).
 
 ## 2026-12-06

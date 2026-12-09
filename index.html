@@ -8352,7 +8352,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       <ul>
         <li><b>The numbers update themselves every morning.</b> At 6 AM Eastern each day, Reporting Services emails the registrations from Aptify (the report <b>SummitHQ_Registration</b> in the Mismo folder on reports.mba.org) to mismosummit@mba.org, with Jonna copied. The <b>Summit HQ - Registration Weekly Pull</b> flow saves it, and the first time anyone opens Summit HQ afterward, Registration takes in this year&rsquo;s registrants (in person and virtual), last year&rsquo;s for the same summit, and this week&rsquo;s row on Week-by-Week History (a week runs Saturday to Friday, so the row fills in through the week and Friday&rsquo;s report is the one that stands). A company keeps the category it was given before; a new one gets one from its Aptify company type. Sponsorships carry over from the last week that had them. Nobody uploads anything.</li>
         <li><b>Last year&rsquo;s final</b> on every tile is the number the Summit you are compared with ended at (its Post report), with how much of it this year has reached so far (Brian).</li>
-        <li><b>Forecast</b> on the Registration Revenue, Sponsorships and Revenue + Sponsorship tiles is MISMO Money&rsquo;s forecast for this Summit, with how far along it is: registration from Summit Registration Forecasting, and sponsorships from Summit Sponsorships Forecasting (this Summit&rsquo;s own plus its third of the series, the way the Sponsorships tile counts a series deal). Point at it for the breakdown. Summit HQ only reads it, when someone who can open MISMO Money opens Registration, and keeps it here so everyone sees it; change the forecast in MISMO Money and the tiles follow.</li>
+        <li><b>Budget</b> on the Registration Revenue, Sponsorships and Revenue + Sponsorship tiles is this Summit&rsquo;s Board-approved budget from MISMO Money, with how far along it is: the fiscal year&rsquo;s Statement of Activities, Budget column, for the Summit&rsquo;s month (Event Registration Fees, and Sponsorships &ndash; Events). The budget never changes once approved. Summit HQ only reads it, when someone who can open MISMO Money opens Registration.</li>
         <li><b>Update the Numbers</b> still loads files by hand (Vanessa&rsquo;s dashboard exports), and <b>Week-by-Week History</b> takes a Friday&rsquo;s numbers typed in. Whichever came in last stands.</li>
         <li>Registrations come from the Aptify view <b>Event Attendance w/ Prompt</b>, run with the Summit&rsquo;s name so it counts in-person and virtual. Sponsorship dollars come from the Sponsorship Portal&rsquo;s Money tab.</li>
         <li>Each week is kept as it was reported. Cancelled orders drop out of Aptify, so rebuilding an old week from today&rsquo;s export can come out lower.</li>
@@ -8909,7 +8909,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
      Sponsorships Forecasting (summits/fc-spon: this summit's forecast plus the series forecast MISMO
      Money puts in this summit's month, one third of the year, the same way the Sponsorships tile counts
      a series deal). Read when someone who may open MISMO Money opens Registration, and kept here with
-     the numbers, so everyone sees it. */
+     the numbers, so everyone sees it.
+     Jonna, Dec 9, 2026: "change these back to budget". The tiles show the Board-approved budget, which
+     never moves: MISMO Money's Statement of Activities for the fiscal year (financials/soa-mismo-<fy>,
+     October to September), its Budget column for this summit's month: Event Registration Fees and
+     Sponsorships > Events. The forecast is still kept alongside. */
   const FIN='https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws/financials/data/';
   const budDone=new Set();   /* one read of MISMO Money per summit per visit */
   function finId(){
@@ -8940,7 +8944,18 @@ textarea,input,select{font-family:var(--ui,inherit)}
       const sp=own==null? null : own+(ser||0);
       const nb={id, fy:yr? yr.fy : null, reg:r, spon:sp, sponOwn:own, sponSeries:ser||0,
         total:(r!=null && sp!=null)? r+sp : null, from:'MISMO Money', at:new Date().toISOString()};
-      const cur=doc().forecast, same=cur && ['reg','spon','sponOwn','sponSeries','total','fy'].every(k=>cur[k]===nb[k]);
+      /* the budget: this summit's month in the fiscal year's Statement of Activities */
+      const FYM=['Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep'], fd=firstDay();
+      let mi=FYM.indexOf(mo); if(mi<0 && fd) mi=(fd.getUTCMonth()+3)%12;
+      const fy=nb.fy || (fd? fd.getUTCFullYear()+(fd.getUTCMonth()>=9?1:0) : null), sk='financials/soa-mismo-'+fy;
+      if(fy && mi>=0 && at[sk]){
+        let soa={}; try{ soa=(((await get(at[sk])).docs||{})[sk])||{}; }catch(e){}
+        const items=soa.items||[];
+        const line=n=>{ const x=items.find(z=>z && z.s==='R' && z.n===n); const v=x&&x.m&&x.m.B? num(x.m.B[mi]) : null; return v==null? null : Math.round(v*100)/100; };
+        const br=line('Event Registration Fees'), bs=line('Events');
+        if(br!=null || bs!=null){ nb.budFy=fy; nb.budReg=br; nb.budSpon=bs; nb.budTotal=(br!=null && bs!=null)? Math.round((br+bs)*100)/100 : null; }
+      }
+      const cur=doc().forecast, same=cur && ['reg','spon','sponOwn','sponSeries','total','fy','budFy','budReg','budSpon','budTotal'].every(k=>cur[k]===nb[k]);
       if(same || sid!==ST.sid) return;
       doc().forecast=nb; save(); render();
     }catch(e){}
@@ -9455,14 +9470,14 @@ textarea,input,select{font-family:var(--ui,inherit)}
       const w=el('span','p','Since last Friday: ');
       w.appendChild(el('span','d '+tone(r.vs_last_week), r.vs_last_week==null?'—':signed(kind,r.vs_last_week)));
       t.appendChild(w);
-      /* MISMO Money's forecast, small, with how far along it is (Jonathan and Jonna, Dec 4, 2026) */
-      const bud=doc().forecast, bk={registration_revenue:'reg', sponsorships:'spon', registration_plus_sponsorships:'total'}[m];
+      /* MISMO Money's budget, small, with how far along it is (Jonathan, Dec 4; Jonna: Budget, Dec 9, 2026) */
+      const bud=doc().forecast, bk={registration_revenue:'budReg', sponsorships:'budSpon', registration_plus_sponsorships:'budTotal'}[m];
       const bv=bud && bk? num(bud[bk]) : null;
       if(bv){
         const pct=r.current!=null? Math.round(r.current/bv*100) : null;
-        const bl=el('span','p ws-bud','Forecast: '); bl.appendChild(el('b',null,fmt('money',bv)));
+        const bl=el('span','p ws-bud','Budget: '); bl.appendChild(el('b',null,fmt('money',bv)));
         if(pct!=null) bl.appendChild(document.createTextNode(' \u00b7 '+pct+'%'));
-        bl.title='FY'+(bud.fy||'')+' forecast from MISMO Money'+(bk==='spon'||bk==='total'? (bud.sponSeries? ': this summit\u2019s sponsorships '+fmt('money',bud.sponOwn)+' plus one third of the series, '+fmt('money',bud.sponSeries) : '') : '')+'.';
+        bl.title='FY'+(bud.budFy||'')+' Board-approved budget from MISMO Money (Statement of Activities, '+(bk==='budReg'? 'Event Registration Fees' : bk==='budSpon'? 'Sponsorships \u2013 Events' : 'Event Registration Fees plus Sponsorships \u2013 Events')+', this Summit\u2019s month).';
         t.appendChild(bl);
         if(pct!=null){ const bar=el('span','ws-budbar'); bar.setAttribute('aria-hidden','true'); const f=el('i'); f.style.width=Math.min(100,pct)+'%'; bar.appendChild(f); t.appendChild(bar); }
       }
