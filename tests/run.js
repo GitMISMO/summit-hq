@@ -645,6 +645,10 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     expect(xl && /Registrants .*\.xlsx$/.test(xl.suggestedFilename()), 'the registrant list did not download as Excel: ' + (xl && xl.suggestedFilename()));
     if (xl) { const buf = require('fs').readFileSync(await xl.path()); const txt = buf.toString('latin1');
       expect(buf[0] === 0x50 && buf[1] === 0x4b && /Tom Tech/.test(txt) && !/Ann Lender/.test(txt) && /Registrants/.test(txt) && /<v>199<\/v>/.test(txt), 'the Excel file is not the filtered list'); }
+    /* Dec 10 (CN-454): the MISMO Member column, its filter and its note are there; with no Member 360 answer it shows a dash, never a wrong Member */
+    const mm = await s.page.evaluate(() => ({ th: [...document.querySelectorAll('#rg-list th')].map(x => x.textContent), sel: !!document.querySelector('#rg-list select[aria-label="MISMO Member"]'), note: (document.getElementById('rg-unmatched') || {}).textContent || '', cells: [...document.querySelectorAll('#rg-list tbody tr')].map(r => (r.children[4] || {}).textContent) }));
+    expect(mm.th.indexOf('MISMO Member') === mm.th.indexOf('Category') + 1 && mm.sel && mm.note.length > 0 && !mm.cells.some(x => x === 'Member'), 'the MISMO Member column or filter is wrong: ' + JSON.stringify(mm));
+    if (xl) { const t2 = require('fs').readFileSync(await xl.path()).toString('latin1'); expect(/MISMO Member/.test(t2), 'Excel lacks MISMO Member'); }
     await s.page.evaluate(() => [...document.querySelectorAll('#rg-list .ws-seg button')].find(b => b.dataset.format === '').click());
     /* Nov 20: the report comes daily; a Tuesday fills the week ending that Friday and leaves last Friday's row as it was */
     await s.page.evaluate(async c => { const db = await window.claude.use('db'); await db.doc('feeds/registration-pull').set({ name: 'SummitHQ_Registration.csv', receivedAt: '2026-11-03T11:02:00Z', csv: c }); },
@@ -1770,7 +1774,7 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     const [xl] = await Promise.all([s.page.waitForEvent('download', { timeout: 8000 }).catch(() => null),
       s.page.evaluate(() => { const b = [...document.querySelectorAll('#rg-list button')].find(x => x.textContent === 'Download Excel'); if (b) b.click(); return !!b; })]);
     if (xl) { const txt = require('fs').readFileSync(await xl.path()).toString('latin1');
-      expect(/First Summit/.test(txt) && /Tom Tech/.test(txt) && !/Ann Lender/.test(txt) && /autoFilter ref="A1:I3"/.test(txt), 'the Excel file does not carry First Summit as filtered'); }
+      expect(/First Summit/.test(txt) && /Tom Tech/.test(txt) && !/Ann Lender/.test(txt) && /autoFilter ref="A1:J3"/.test(txt), 'the Excel file does not carry First Summit as filtered'); }
     else expect(false, 'nothing downloaded');
     noErrors(s.errs); await s.close();
   });

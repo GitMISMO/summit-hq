@@ -8407,7 +8407,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
         <li>Registrations come from the Aptify view <b>Event Attendance w/ Prompt</b>, run with the Summit&rsquo;s name so it counts in-person and virtual. Sponsorship dollars come from the Sponsorship Portal&rsquo;s Money tab.</li>
         <li>Each week is kept as it was reported. Cancelled orders drop out of Aptify, so rebuilding an old week from today&rsquo;s export can come out lower.</li>
         <li>The bottom of the tab explains exactly how each number is counted.</li>
-        <li><b>Registrant Lists</b> shows this year&rsquo;s or last year&rsquo;s registrants for the Summit picked. Search, pick In-Person or Virtual and a category, and click a heading to sort. <b>Download Excel</b> saves the list exactly as it shows (those choices and that order) as an Excel file: name, title, company, category, email, format, the date they registered, revenue and First Summit, with the header row frozen and filters on.</li>
+        <li><b>Registrant Lists</b> shows this year&rsquo;s or last year&rsquo;s registrants for the Summit picked. Search, pick In-Person or Virtual, a category and MISMO Members, Non-Members or Staff, and click a heading to sort. The <b>MISMO Member</b> column (after Category) comes from Member 360 (read only): Member when the company&rsquo;s paid-through date there is today or later, Non-Member otherwise, and Staff for the MBA/MISMO category; MBA&rsquo;s own member class is not used. Companies Member 360 could not match are listed under the table (shown as Non-Member) so they can be checked. Someone without Member 360 access sees a dash. <b>Download Excel</b> saves the list exactly as it shows (those choices and that order) as an Excel file: name, title, company, category, MISMO Member, email, format, the date they registered, revenue and First Summit, with the header row frozen and filters on.</li>
         <li><b>First Summit</b> marks anyone at their first Summit, worked out each morning from the daily Aptify email, which holds every registration back to the Spring 2025 Summit: no earlier registration there, in person or virtual, matched by email. Press <b>First Summit</b> beside the category to see only them, then <b>Download Excel</b>. Someone who last came before Spring 2025 shows as a first, and a list loaded by hand with Update the Numbers does not carry the mark.</li>
         <li><b>Weekly List to Sponsors.</b> The card under the registrant lists shows when the Friday list to sponsors goes (12:00 PM Eastern, from week 7 through the Friday before the Summit), the email&rsquo;s wording and a preview. Kelly (or anyone who edits Summit HQ) can change the subject and message and press <b>Save</b>; the next Friday&rsquo;s email uses it. Fill-ins: {summit}, {opens}, {count} and {asof}. <b>Send a Test to Me</b> sends it to you only, marked [Test]. Kelly&rsquo;s signature and the line about email addresses are always added.</li>
         <li><b>Sent</b> lists every Friday that went: when, how many sponsors and registrants, and the subject. Click one to see who got it (company, contact and email), the email exactly as it went, and the list that was attached. This is the record instead of copying Jonna and Kelly.</li>
@@ -8832,7 +8832,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
 
   /* ---------- the store ---------- */
   const ST={sid:'', doc:null, ready:false, unsub:null, lastWrite:0,
-    list:'current', q:'', format:'', category:'', first:'', sort:{current:['order_date',-1], prior:['name',1]},
+    list:'current', q:'', format:'', category:'', first:'', member:'', sort:{current:['order_date',-1], prior:['name',1]},
     openWeek:null, adding:false, pick:null, pickErr:'', undo:[], copied:0};
   async function store(){
     try{ return window.claude && window.claude.use ? await window.claude.use('db') : null; }catch(e){ return null; }
@@ -9706,6 +9706,35 @@ textarea,input,select{font-family:var(--ui,inherit)}
     paintList(fresh, rep);
   }
 
+  /* Vanessa, 2026-12-10 (CN-454): MISMO membership on each registrant, from Member 360's organizations
+     list (read only): a Member is a company whose paid-through date (thru) is today or later. Matched
+     to the company the way Champion Codes match (exact name, then the name with Inc, LLC and the like left off). */
+  let MEM=null, memLoading=false, memNote='';
+  const memNorm=x=>String(x||'').toLowerCase().replace(/&/g,' and ').replace(/\b(inc|llc|corp|corporation|co|company|ltd|the|lp|llp)\b\.?/g,' ').replace(/[^a-z0-9]+/g,'');
+  async function loadMembers(){
+    if(MEM||memLoading) return MEM; memLoading=true;
+    try{
+      const tk=window.ResourcesSession&&window.ResourcesSession.token&&window.ResourcesSession.token(); if(!tk){ memNote='no sign-in'; return null; }
+      const RL='https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
+      const get=async n=>{ for(let a=0;a<3;a++){ try{ const r=await fetch(RL+'/member-360/data/'+encodeURIComponent(n),{cache:'no-store',headers:{Authorization:'Bearer '+tk}}); if(r.ok) return r.json(); if(r.status===403||r.status===401){ memNote='no Member 360 access'; return null; } }catch(e){} await new Promise(r=>setTimeout(r,700)); } return null; };
+      const head=await get('orgsdata'); const c=head&&head.data&&head.data.chunked; if(!c||!c.n){ if(!memNote) memNote='Member 360 did not answer'; return null; }
+      let txt=''; for(let i=0;i<c.n;i++){ const p=await get('orgsdata--'+c.ver+'-'+i); txt+=(p&&p.data&&p.data.s)||''; }
+      const orgs=JSON.parse(txt).orgs||[];
+      const byName=new Map(), byNorm=new Map();
+      orgs.forEach(o=>{ if(!o||!o.name) return; byName.set(o.name,o); const k=memNorm(o.name); if(k && !byNorm.has(k)) byNorm.set(k,o); });
+      MEM={byName,byNorm}; memNote=''; return MEM;
+    }catch(e){ memNote='Member 360 could not be read'; return null; }
+    finally{ memLoading=false; }
+  }
+  /* 'Staff', 'Member', 'Non-Member', or '' while Member 360 has not been read; r.mm_matched says if the company was found */
+  function memberOf(r){
+    if(r.category==='MBA/MISMO') return 'Staff';
+    if(!MEM) return '';
+    const o=MEM.byName.get(r.company)||MEM.byNorm.get(memNorm(r.company))||null;
+    r.mm_matched=!!o;
+    return o && /^\d{4}-\d{2}-\d{2}/.test(String(o.thru||'')) && String(o.thru).slice(0,10)>=todayIso()? 'Member' : 'Non-Member';
+  }
+
   /* registrant lists */
   function paintList(fresh, rep){
     const lab=s=>String(s||'').replace(/\s*Summit$/,'');
@@ -9731,6 +9760,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
     [['','Everyone'],['Yes','First Summit']].forEach(([k,t])=>{
       const b=el('button',null,t); b.type='button'; b.dataset.first=k; b.addEventListener('click',()=>{ ST.first=k; paint(); }); ff.appendChild(b); });
     r1.appendChild(ff);
+    /* Vanessa, 2026-12-10: MISMO membership, from Member 360 */
+    const ms=document.createElement('select'); ms.className='ws-select'; ms.setAttribute('aria-label','MISMO Member');
+    [['','All Registrants'],['Member','MISMO Members'],['Non-Member','Non-Members'],['Staff','Staff']].forEach(([v,t])=>{ const o=el('option',null,t); o.value=v; ms.appendChild(o); });
+    ms.addEventListener('change',()=>{ ST.member=ms.value; paint(); });
+    r1.appendChild(ms);
     const cnt=el('span','ws-count grow'); r1.appendChild(cnt);
     /* Jonna, 2026-11-20: download the list as it shows (the summit, search, format and category picked, in its order) */
     let shown=[];
@@ -9740,12 +9774,13 @@ textarea,input,select{font-family:var(--ui,inherit)}
     c.appendChild(r1);
     const box=el('div','ws-tablebox'), t=el('table','ws-table'), th=el('thead'), hr=el('tr');
     /* Kelly, 2026-10-30: job title sits beside the name */
-    [['name','Name'],['title','Title'],['company','Company'],['category','Category'],['email','Email'],['format','Format'],['order_date','Registered'],['reg_revenue','Revenue','n']].forEach(([k,h,cl])=>{
+    [['name','Name'],['title','Title'],['company','Company'],['category','Category'],['mismo_member','MISMO Member'],['email','Email'],['format','Format'],['order_date','Registered'],['reg_revenue','Revenue','n']].forEach(([k,h,cl])=>{
       const x=el('th',cl||null); const b=el('button','ws-th',h); b.type='button'; b.dataset.sort=k;
       b.addEventListener('click',()=>{ const [sk,sd]=ST.sort[ST.list];
         ST.sort[ST.list]=[k, sk===k? -sd : (k==='order_date'||k==='reg_revenue'? -1 : 1)]; paint(); });
       x.appendChild(b); hr.appendChild(x); });
     th.appendChild(hr); t.appendChild(th); const tb=el('tbody'); t.appendChild(tb); box.appendChild(t); c.appendChild(box);
+    const unm=el('div','ws-muted'); unm.id='rg-unmatched'; unm.style.margin='8px 0'; c.appendChild(unm);
     const newIds=new Set((fresh||[]).map(r=>String(r.registration_id)));
     function paint(){
       seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.list===ST.list)));
@@ -9766,8 +9801,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
       if(counts['~none']) opt('~none','Not Labeled ('+nf.format(counts['~none'])+')');
       if(ST.category && ![...cs.options].some(o=>o.value===ST.category)) opt(ST.category, ST.category+' (0)');
       cs.value=ST.category||'';
+      all.forEach(r=>{ r.mismo_member=memberOf(r); });
+      ms.value=ST.member||''; ms.disabled=!MEM;
+      const memOk=r=>!ST.member || r.mismo_member===ST.member;
       const catOk=r=>!ST.category || (ST.category==='~none'? !r.category : r.category===ST.category);
-      let rows=all.filter(r=>(!ST.format||r.format===ST.format) && catOk(r) && (!ST.first||r.first_summit===ST.first) && (!qq||[r.name,r.title,r.company,r.email].some(v=>String(v||'').toLowerCase().includes(qq))));
+      let rows=all.filter(r=>(!ST.format||r.format===ST.format) && catOk(r) && memOk(r) && (!ST.first||r.first_summit===ST.first) && (!qq||[r.name,r.title,r.company,r.email].some(v=>String(v||'').toLowerCase().includes(qq))));
       const [k,d]=ST.sort[ST.list];
       rows=rows.slice().sort((a,b)=>{ const av=k==='reg_revenue'?(num(a[k])||0):String(a[k]||'').toLowerCase(), bv=k==='reg_revenue'?(num(b[k])||0):String(b[k]||'').toLowerCase();
         return av<bv?-d:av>bv?d:0; });
@@ -9797,31 +9835,37 @@ textarea,input,select{font-family:var(--ui,inherit)}
             inp.addEventListener('blur',()=>done(true));
           });
         }
-        tr.appendChild(ttd); tr.appendChild(el('td',null,r.company||'')); tr.appendChild(el('td',r.category?'cat':'cat ws-muted',r.category||'\u2014')); tr.appendChild(el('td',null,r.email||''));
+        tr.appendChild(ttd); tr.appendChild(el('td',null,r.company||'')); tr.appendChild(el('td',r.category?'cat':'cat ws-muted',r.category||'\u2014'));
+        tr.appendChild(el('td',r.mismo_member?'':'ws-muted',r.mismo_member||'\u2014')); tr.appendChild(el('td',null,r.email||''));
         const fm=el('td'); fm.appendChild(el('span','ws-chip '+(r.format==='Virtual'?'vr':'ip'), r.format||'')); tr.appendChild(fm);
         tr.appendChild(el('td',null,fmtShort(String(r.order_date||'').slice(0,10)))); tr.appendChild(el('td','n',fmt('money',num(r.reg_revenue))));
         tb.appendChild(tr); });
-      if(!rows.length){ const tr=el('tr'), td=el('td','ws-muted', all.length? 'Nobody matches.' : 'This list has not been loaded.'); td.colSpan=8; tr.appendChild(td); tb.appendChild(tr); }
+      if(!rows.length){ const tr=el('tr'), td=el('td','ws-muted', all.length? 'Nobody matches.' : 'This list has not been loaded.'); td.colSpan=9; tr.appendChild(td); tb.appendChild(tr); }
       cnt.textContent = rows.length===all.length? nf.format(all.length)+' registrations' : nf.format(rows.length)+' of '+nf.format(all.length)+' registrations';
+      /* companies Member 360 could not match, so Vanessa can check them */
+      const miss=[...new Set(all.filter(r=>r.mismo_member==='Non-Member' && r.mm_matched===false && r.company).map(r=>String(r.company).trim()))].sort((a,b)=>a.localeCompare(b));
+      unm.textContent = MEM? (miss.length? 'Not found in Member 360 (shown as Non-Member), '+miss.length+': '+miss.join('; ') : 'Every company on this list was found in Member 360.')
+        : (memLoading? 'Reading MISMO membership from Member 360\u2026' : 'MISMO membership could not be read ('+(memNote||'Member 360 did not answer')+'); it fills in for someone with Member 360 access.');
       shown=rows; dl.disabled=!rows.length;
     }
     paint();
+    if(!MEM) loadMembers().then(()=>{ if(cs.isConnected) paint(); });
     /* the list as an Excel workbook: one sheet, a bold header row that stays put and filters, real dates and dollars */
     function downloadList(rows){
       if(!rows.length) return;
       const X=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
       const col=i=>String.fromCharCode(65+i);
       const serial=iso=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||'')); return m? Math.round((Date.UTC(+m[1],+m[2]-1,+m[3])-Date.UTC(1899,11,30))/86400000) : null; };
-      const H=[['Name',28],['Title',30],['Company',32],['Category',20],['Email',34],['Format',12],['Registered',13],['Revenue',12],['First Summit',13]];
+      const H=[['Name',28],['Title',30],['Company',32],['Category',20],['MISMO Member',14],['Email',34],['Format',12],['Registered',13],['Revenue',12],['First Summit',13]];
       const cellS=(ref,v,st)=>'<c r="'+ref+'" t="inlineStr"'+(st?' s="'+st+'"':'')+'><is><t xml:space="preserve">'+X(v)+'</t></is></c>';
       const cellN=(ref,v,st)=>'<c r="'+ref+'"'+(st?' s="'+st+'"':'')+'><v>'+v+'</v></c>';
       let xml='<row r="1">'+H.map((h,i)=>cellS(col(i)+'1',h[0],1)).join('')+'</row>';
       rows.forEach((r,j)=>{ const n=j+2, d=serial(r.order_date), rev=num(r.reg_revenue);
-        xml+='<row r="'+n+'">'+[r.name,r.title,r.company,r.category,r.email,r.format].map((v,i)=>cellS(col(i)+n,v||'')).join('')
-          +(d!=null? cellN('G'+n,d,2) : cellS('G'+n,String(r.order_date||'').slice(0,10)))
-          +(rev!=null? cellN('H'+n,rev,3) : cellS('H'+n,''))
-          +cellS('I'+n, r.first_summit||'')+'</row>'; });
-      const last='I'+(rows.length+1);
+        xml+='<row r="'+n+'">'+[r.name,r.title,r.company,r.category,r.mismo_member,r.email,r.format].map((v,i)=>cellS(col(i)+n,v||'')).join('')
+          +(d!=null? cellN('H'+n,d,2) : cellS('H'+n,String(r.order_date||'').slice(0,10)))
+          +(rev!=null? cellN('I'+n,rev,3) : cellS('I'+n,''))
+          +cellS('J'+n, r.first_summit||'')+'</row>'; });
+      const last='J'+(rows.length+1);
       const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
         +'<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'
         +'<cols>'+H.map((h,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+h[1]+'" customWidth="1"/>').join('')+'</cols>'
