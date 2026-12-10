@@ -1929,6 +1929,58 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 56. A tab running an older build than the one published saves nothing and asks to be refreshed (Jonna, Dec 10, 2026) */
+  await check('An out-of-date tab saves nothing and asks to be refreshed', async () => {
+    const feedPuts = s => s.puts.filter(n => n === 'feed-website-agenda').length;
+    const save = s => s.page.evaluate(async () => { const db = await window.claude.use('db'); await db.doc('feeds/website-agenda').set({ updatedAt: 'x', summits: { nola: { name: 'Test' } } }).catch(() => {}); });
+    /* the build published is this page's own: saving carries on */
+    let s = await open(opts());
+    await s.page.route('**/summit-hq/build.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ build: 'dev' }) }));
+    expect(await s.page.evaluate(() => window.__hqBuild.mine()) === 'dev', 'the page has no build line');
+    expect(await s.page.evaluate(() => window.__hqBuild.check()) === true, 'the same build was taken as out of date');
+    save(s).catch(() => {}); await s.page.waitForTimeout(3000);
+    expect(feedPuts(s) >= 1 && !(await s.page.$('#hq-stale')), 'a page on the published build did not save, or said to refresh');
+    noErrors(s.errs); await s.close();
+    /* a newer build is published: nothing is saved, and the page says to refresh */
+    s = await open(opts());
+    await s.page.route('**/summit-hq/build.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ build: 'abc123def456-200' }) }));
+    expect(await s.page.evaluate(() => window.__hqBuild.check()) === false && await s.page.evaluate(() => window.__hqBuild.stale()), 'a newer published build was not noticed');
+    const before = s.puts.length;
+    save(s).catch(() => {}); await s.page.waitForTimeout(3000);
+    await s.page.evaluate(async () => { const db = await window.claude.use('db'); await Promise.race([db.doc('schedule/gs-nola').set({ start: '09:00', items: [] }), new Promise(r => setTimeout(r, 1500))]); });
+    await s.page.waitForTimeout(2000);
+    expect(s.puts.length === before, 'an out-of-date tab still saved: ' + JSON.stringify(s.puts.slice(before)));
+    const msg = await s.page.evaluate(() => (document.getElementById('hq-stale') || {}).textContent || '');
+    expect(/Summit HQ was updated\. Refresh the page to keep saving\./.test(msg), 'the refresh message is missing: ' + msg);
+    noErrors(s.errs); await s.close();
+    /* build.json can't be read: saving carries on */
+    s = await open(opts());
+    await s.page.route('**/summit-hq/build.json*', r => r.fulfill({ status: 404, body: '' }));
+    expect(await s.page.evaluate(() => window.__hqBuild.check()) === true, 'a missing build.json stopped saving');
+    save(s).catch(() => {}); await s.page.waitForTimeout(3000);
+    expect(feedPuts(s) >= 1, 'saving stopped when build.json could not be read');
+    noErrors(s.errs); await s.close();
+    /* every publish stamps the build into the page and into build.json */
+    const wf = fs.readFileSync(path.join(ROOT, '.github/workflows/checks.yml'), 'utf8');
+    const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+    expect(html.split('<meta name="hq-build" content="dev">').length === 2 && /Stamp the build/.test(wf) && /> build\.json/.test(wf), 'the publish does not stamp the build');
+  });
+
+  /* 57. Writing the website agenda keeps block fields this page doesn't set itself (Jonna, Dec 10, 2026) */
+  await check('The website agenda keeps block fields a page does not know about', async () => {
+    const s = await open(opts());
+    await s.page.evaluate(async () => { const db = await window.claude.use('db');
+      await db.doc('feeds/website-agenda').set({ updatedAt: 'x', summits: { nola: { name: 'Winter', gs: { label: 'General Sessions', future: 'keep this', sessions: [] } } } });
+      await db.doc('schedule/gs-nola').set({ start: '09:00', end: '16:30', head: { title: 'General Sessions', sponsors: [] }, items: [
+        { id: 'g1', kind: 'Keynote', title: 'The Year Ahead', desc: '', dur: 45, web: true, people: [] }] }); });
+    await s.page.waitForTimeout(3000); await s.page.reload(); await s.page.waitForTimeout(5000);
+    await s.page.evaluate(() => window.__hqGo('gs')); await s.page.waitForTimeout(6000);
+    const gs = ((((s.store['feed-website-agenda'] || {}).doc || {}).summits || {}).nola || {}).gs || {};
+    expect(gs.future === 'keep this' && gs.sessions && gs.sessions.length === 1 && gs.title === 'General Sessions' && gs.start === '9:00 AM',
+      'a field the page does not set was wiped, or the block was not written: ' + JSON.stringify(gs).slice(0, 300));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
