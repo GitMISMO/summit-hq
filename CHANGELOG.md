@@ -2,6 +2,11 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-10
+
+- A tab opened before the newest Summit HQ went live now saves nothing and shows a red bar, "Summit HQ was updated. Refresh the page to keep saving." Each publish stamps its build into the page and into build.json; the page checks it on opening, every 5 minutes, when the tab comes back into view and before saving (Jonna; on Dec 10 a tab opened before the Dec 9 update rewrote the website agenda without the Workshop header).
+- The website agenda: writing a General Sessions or Workshop block now keeps any field already in it that the page doesn't set itself, so a field added later can't be wiped by a page that doesn't know about it (Jonna).
+
 ## 2026-12-09
 
 - General Sessions and Workshop: a Header on the Website (title and sponsors, with the part's Starts and Should End By as its hours) so the website shows the workshop's name, hours and sponsors once above its sessions (CN-441).

@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws; frame-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Summit HQ</title><link rel="icon" type="image/png" sizes="48x48" href="https://resources.mismo.org/assets/favicon-48x48.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!-- Decide whether anyone is signed in BEFORE the page paints.
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws; frame-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'"><meta name="hq-build" content="dev"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Summit HQ</title><link rel="icon" type="image/png" sizes="48x48" href="https://resources.mismo.org/assets/favicon-48x48.png"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><!-- Decide whether anyone is signed in BEFORE the page paints.
      The session lives in localStorage, which is readable synchronously, so the class lands
      on <html> before any of the app is drawn. Without it the app renders first and the
      sign-in appears a moment later, flashing the whole tool at someone who may not see it.
@@ -592,8 +592,57 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
     })(i);
     return chain.then(function () { return put(f.name, { content: { chunked: { ver: ver, n: n } }, sha: f.sha }); });
   }
+  /* ---------- an out-of-date tab saves nothing (Jonna, Dec 10, 2026) ----------
+     Amy saved from a tab opened before the Dec 9 update, and its older code rewrote the website
+     agenda feed without the new header fields. Each publish stamps this page's hq-build line and
+     writes /summit-hq/build.json with the same build (.github/workflows/checks.yml). The page asks
+     for build.json when it opens, every 5 minutes, when the tab comes back into view, and before
+     a save if it hasn't asked in the last minute. A different build there means a newer Summit HQ
+     is live: from then on this tab saves nothing (anything waiting stays unsaved) and says to
+     refresh. If build.json can't be read, saving carries on as before. */
+  var BUILD = (function () { try { var m = document.querySelector('meta[name="hq-build"]'); return (m && m.content) || ''; } catch (e) { return ''; } })();
+  var stale = false, buildAt = 0, buildP = null;
+  function checkBuild(force) {
+    if (stale) return Promise.resolve(false);
+    if (!force && buildP && now() - buildAt < 60000) return buildP;
+    buildAt = now();
+    var ask = fetch('/summit-hq/build.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (b) { var live = b && typeof b.build === 'string' ? b.build.trim() : '';
+        if (live && BUILD && live !== BUILD) { goneStale(live); return false; }
+        return true; })
+      .catch(function () { return true; });
+    buildP = Promise.race([ask, new Promise(function (r) { setTimeout(function () { r(true); }, 5000); })]);
+    return buildP;
+  }
+  function goneStale(live) {
+    if (stale) return; stale = true;
+    status.stale = { mine: BUILD, live: live, at: new Date().toISOString() };
+    Object.keys(F).forEach(function (k) { if (F[k].timer) { clearTimeout(F[k].timer); F[k].timer = null; } });
+    staleBanner();
+  }
+  function staleBanner() {
+    if (!document.body) { document.addEventListener('DOMContentLoaded', staleBanner); return; }
+    if (document.getElementById('hq-stale')) return;
+    var b = document.createElement('div'); b.id = 'hq-stale'; b.setAttribute('role', 'alert');
+    b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:10000;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;' +
+      'padding:12px 16px;background:#A32219;color:#fff;font:600 14px/1.4 "IBM Plex Sans",system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.2)';
+    var t = document.createElement('span'); t.textContent = 'Summit HQ was updated. Refresh the page to keep saving.';
+    var r = document.createElement('button'); r.type = 'button'; r.textContent = 'Refresh';
+    r.style.cssText = 'font:600 13px "IBM Plex Sans",system-ui,sans-serif;padding:6px 14px;border:1px solid #fff;border-radius:3px;background:#fff;color:#A32219;cursor:pointer';
+    r.addEventListener('click', function () { location.reload(); });
+    b.appendChild(t); b.appendChild(r); document.body.appendChild(b);
+  }
+  window.__hqBuild = { mine: function () { return BUILD; }, check: function () { return checkBuild(true); }, stale: function () { return stale; } };
+  setTimeout(function () { checkBuild(true); }, 3000);
+  setInterval(function () { checkBuild(true); }, 5 * 60000);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') checkBuild(true); });
+  window.addEventListener('focus', function () { if (now() - buildAt > 60000) checkBuild(true); });
+
   function flush(f) {
     if (f.flushing || !f.pending.length) return;
+    if (stale) { staleBanner(); return; }
+    if (!buildP || now() - buildAt > 60000) { checkBuild().then(function (ok) { if (ok) schedule(f, 0); }); return; }
     if (!(RS() && RS().token())) { f.waitingSignIn = true; needSignIn(); return; }
     f.flushing = true;
     var batch = f.pending.slice(), tries = 0;
@@ -668,6 +717,7 @@ html.hq-in:not(.hq-ready) body > *:not(#hq-gate):not(.rs-scrim){visibility:hidde
   }, true);
   function anyPending() { return Object.keys(F).some(function (k) { return F[k].pending.length; }); }
   window.addEventListener('beforeunload', function (e) {
+    if (stale) return;   /* nothing more will save from an out-of-date tab; refreshing is the way on */
     if (anyPending()) { e.preventDefault(); e.returnValue = 'Summit HQ is still saving.'; return e.returnValue; }
   });
 
@@ -8532,6 +8582,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
           <tr><td>A red or amber dot on <b>System Health</b> (Jonna only)</td><td>Open <b>System Health</b>. Each <b>Problem</b> or <b>Warning</b> says what stopped, since when and what fixes it: a flow (open that flow in Power Automate, check its run history, resubmit a failed run and sign in any connection showing an error; turn it back on if it was turned off), saving (keep the tab open; tell Jonna if it does not clear), storage (tell Jonna before the file is full), or another system Summit HQ reads (Member 360, the Sponsorship Portal, MISMO Media&rsquo;s merch inventory). The Trunk&rsquo;s merch moves for MISMO Media show there too. <b>Copy Report</b> copies everything it found, ready to paste into an email.</td></tr>
           <tr><td>A line says your change will save shortly, or isn&rsquo;t saved yet</td><td>Summit HQ is waiting a few minutes before it saves (every MISMO app shares one allowance an hour for saving, and Summit HQ waits about 5 minutes, or until it resets). Your change stays on the page and is not lost: keep the tab open until the line says All changes saved. <b>System Health</b> shows when it will try again.</td></tr>
           <tr><td>Something looks broken</td><td>Open <b>System Health</b>. <b>Team Error Log</b> lists the errors anyone&rsquo;s Summit HQ has hit in the last 7 days, with who and which tab, so the problem can be found without asking around.</td></tr>
+          <tr><td>A red bar says <b>Summit HQ was updated. Refresh the page to keep saving.</b></td><td>A newer Summit HQ went live after you opened this tab. Press <b>Refresh</b> (or reload the page). Until you do, this tab saves nothing, so an older page can&rsquo;t overwrite newer work; anything you changed after the bar appeared needs making again.</td></tr>
           <tr><td>The page keeps asking you to sign in, or shows nothing</td><td>Sign out and back in. If it still will not open, ask Perry to check your Summit HQ access.</td></tr>
           <tr><td>Your change does not show for someone else</td><td>Wait 2 minutes, or have them reload. If the page says a save failed, reload and make the change again. If saves keep failing, the save relay may be down: tell Perry.</td></tr>
           <tr><td>System Health warns that the Sponsorship Portal copy is behind</td><td>Open the <b>Sponsorship Team Emails</b> flow in Power Automate and check its run history. Resubmit a failed run; if its connections show an error, sign them in again. (It warns once changes have waited an hour.)</td></tr>
@@ -32953,7 +33004,9 @@ function webSync(){
     if(sig===webLast) return;
     let cur={}; try{ const s=await db.doc('feeds/website-agenda').get(); cur=(s.exists&&s.data())||{}; }catch(e){ return; }
     const summits=JSON.parse(JSON.stringify(cur.summits||{})), v=venue(), one=Object.assign({},summits[vid]||{});
-    if(want) one[C.p]=want; else delete one[C.p];
+    /* Jonna, Dec 10, 2026: keep any field already in the block that this page doesn't set itself,
+       so a field added later (by a newer Summit HQ) is never wiped by a page that doesn't know it */
+    if(want) one[C.p]=Object.assign({}, (one[C.p] && typeof one[C.p]==='object')? one[C.p] : {}, want); else delete one[C.p];
     if(one.gs||one.wk||one.grid||one.wifi){ Object.assign(one,{name:(v&&v.name)||'', city:(v&&v.city)||'', dates:(v&&v.dates)||''}); summits[vid]=one; }   /* CN-044: wifi keeps a summit too */
     else delete summits[vid];
     if(JSON.stringify(cur.summits||{})===JSON.stringify(summits)){ webLast=sig; return; }
