@@ -44,6 +44,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Jonna, Dec 10, 2026: stamp this build into the page and into build.json, so a tab
+      # opened before it stops saving and asks to be refreshed (index.html, "out-of-date tab")
+      - name: Stamp the build
+        run: |
+          b="${GITHUB_SHA::12}-${GITHUB_RUN_NUMBER}"
+          sed -i "s|<meta name=\"hq-build\" content=\"dev\">|<meta name=\"hq-build\" content=\"$b\">|" index.html
+          grep -q "<meta name=\"hq-build\" content=\"$b\">" index.html || { echo "index.html has no hq-build line to stamp"; exit 1; }
+          printf '{"build":"%s"}\n' "$b" > build.json
+          cat build.json
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
