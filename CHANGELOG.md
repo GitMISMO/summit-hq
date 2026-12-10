@@ -4,6 +4,7 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-09
 
+- General Sessions and Workshop: a Header on the Website (title and sponsors, with the part's Starts and Should End By as its hours) so the website shows the workshop's name, hours and sponsors once above its sessions (CN-441).
 - General Sessions and Workshop: a segment can have more than one sponsor (Sponsored by, then + Add another sponsor; × takes one off). The running order, printout and hover text name them all; the website agenda, MISMO Media's graphics feed and the event app list get every sponsor in a new sponsors list, and sponsor stays the first so nothing that reads one name breaks (Amy).
 - Registration: the money tiles show Budget again instead of Forecast, and the figure is now the Board-approved budget from MISMO Money's FY Statement of Activities for the Summit's month (Winter 2027: registration $94,153, sponsorships $147,417, together $241,569), not the forecast (Jonna).
 - Registration: every Weekly Report tile now shows last year's final number (the compared Summit's Post report) with how much of it this year has reached, e.g. Registration Revenue: Last year's final: $87,751 · 71% (Brian).

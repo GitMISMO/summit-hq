@@ -1912,6 +1912,23 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 56. The header over a running order (CN-441, Dec 9, 2026) */
+  await check('General Sessions and Workshop carry a header to the website', async () => {
+    const s = await open(opts());
+    await s.page.evaluate(async () => { const db = await window.claude.use('db');
+      await db.doc('schedule/wk-nola').set({ start: '13:30', end: '17:00', head: { title: 'Test Workshop', sponsors: ['Dark Matter Technologies', 'Guidehouse'] }, items: [
+        { id: 'w1', kind: 'Welcome', title: 'Welcome', desc: '', dur: 10, web: true, people: [] }] });
+      await db.doc('schedule/gs-nola').set({ start: '09:00', end: '16:30', items: [
+        { id: 'g1', kind: 'Welcome', title: 'Welcome', desc: '', dur: 10, web: true, people: [] }] }); });
+    await s.page.waitForTimeout(3000); await s.page.reload(); await s.page.waitForTimeout(5000);
+    await s.page.evaluate(() => window.__hqGo('wk')); await s.page.waitForTimeout(4000);
+    await s.page.evaluate(() => window.__hqGo('gs')); await s.page.waitForTimeout(6000);
+    const sm = ((((s.store['feed-website-agenda'] || {}).doc || {}).summits || {}).nola) || {};
+    expect(sm.wk && sm.wk.title === 'Test Workshop' && sm.wk.start === '1:30 PM' && sm.wk.end === '5:00 PM' && JSON.stringify(sm.wk.sponsors) === '["Dark Matter Technologies","Guidehouse"]', 'wk header wrong: ' + JSON.stringify(sm.wk && { t: sm.wk.title, s: sm.wk.start, e: sm.wk.end, sp: sm.wk.sponsors }));
+    expect(sm.gs && sm.gs.title === 'General Sessions' && sm.gs.start === '9:00 AM' && sm.gs.end === '4:30 PM' && JSON.stringify(sm.gs.sponsors) === '[]', 'gs header wrong: ' + JSON.stringify(sm.gs && { t: sm.gs.title, s: sm.gs.start, e: sm.gs.end }));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');

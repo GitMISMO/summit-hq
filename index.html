@@ -32894,9 +32894,21 @@ function paintSaved(t){ const n=$(C.p+'-saved'); if(n) n.textContent=t; }
    emails, notes or contacts). The website reads it from there. Off, the entry is taken out. */
 let webT=null, webLast;
 function photoFile(id){ try{ return window.__hqRelay? window.__hqRelay.place('photos/'+id).file : ''; }catch(e){ return ''; } }
+/* CN-441 (Amy and Jonna, Dec 9, 2026): the header over a General Sessions or Workshop running order
+   (one standard for both), so the website shows the title, the hours and the sponsors once, above
+   the sessions. doc.head={title, sponsors:[names]}; start and end are the part's Starts and Should End By
+   (the Schedule's own hours when none are typed). Sponsors are empty when none; a General Sessions
+   title is 'General Sessions' until one is typed. */
+function headBlock(fn){
+  const hd=(doc&&doc.head)||{}, st=toM(doc&&doc.start)||toM(C.start), en=toM(doc&&doc.end)||(fn&&fn.end)||toM(C.end);
+  return {title:String(hd.title||'').trim()||(C.p==='gs'? C.label : ''), start:clock(st), end:clock(en),
+    sponsors:spList({sponsors:hd.sponsors})};
+}
 function webEntry(){
   const fn=gsFn();
+  const h=headBlock(fn);
   return {label:C.label, day:C.dayName, date:tuesdayLabel(), room:(fn&&fn.room)||'',
+    title:h.title, start:h.start, end:h.end, sponsors:h.sponsors,
     sessions: timeline().filter(r=>r.it.web).map(r=>{ const it=r.it;
       const o={start:clock(r.s), end:clock(r.e), kind:it.kind, title:it.title||it.kind, desc:it.desc||'', sponsor:it.sponsor||'', sponsors:spList(it), brk:SOFT.has(it.kind),
         people:(it.people||[]).map(ref=>{ const p=personById(ref.id); if(!p) return null;
@@ -33112,6 +33124,7 @@ function render(){
   if(spk.size){ const t4=el('div','gs-tile '+(missing?'warn':'ok')); t4.appendChild(el('b',null,missing? String(missing) : '✓'));
     t4.appendChild(el('span',null, missing? 'Missing a Bio or Headshot':'Bios and Headshots In')); strip.appendChild(t4); }
   HOST.appendChild(strip);
+  HOST.appendChild(headEditor());
   /* Jonna, 2026-10-31: the plus-up \u2014 the whole day as one ribbon, each segment as wide as
      it runs; click one to go to it */
   try{ if(tl.length) HOST.appendChild(dayRibbon(tl, toM(doc.start)||9*60, Math.max(target,end))); }catch(e){}
@@ -33130,6 +33143,27 @@ function render(){
   foot.lastChild.id=C.p+'-saved';
   foot.lastChild.textContent= doc.updatedAt ? 'Last changed '+new Date(doc.updatedAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(doc.updatedBy?' by '+doc.updatedBy:'') : '';
   HOST.appendChild(foot);
+}
+function headEditor(){
+  const box=el('div','gs-hd'); box.style.cssText='margin:8px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center';
+  box.appendChild(el('b',null,'Header on the Website'));
+  const ti=document.createElement('input'); ti.type='text'; ti.maxLength=160; ti.style.minWidth='320px';
+  ti.placeholder=C.p==='gs'? C.label : 'Name of the '+C.label.toLowerCase();
+  ti.value=(doc.head&&doc.head.title)||''; ti.setAttribute('aria-label','Header title');
+  ti.addEventListener('change',()=>{ doc.head=Object.assign({},doc.head,{title:ti.value.trim()}); touch(); });
+  box.appendChild(ti);
+  const cur=spList({sponsors:(doc.head&&doc.head.sponsors)||[]});
+  const put=a=>{ doc.head=Object.assign({},doc.head,{sponsors:[...new Set(a)]}); touch(); render(); };
+  cur.forEach(n=>{ const tg=el('span','gs-sptag'); tg.appendChild(document.createTextNode(n));
+    const x=el('button','gs-spx','\u00d7'); x.type='button'; x.setAttribute('aria-label','Take '+n+' off the header');
+    x.addEventListener('click',()=>put(cur.filter(y=>y!==n))); tg.appendChild(x); box.appendChild(tg); });
+  const ss=document.createElement('select'); ss.setAttribute('aria-label','Add a header sponsor');
+  [['',cur.length?'+ Add another sponsor':'No sponsor']].concat(sponsorNamesGS().filter(n=>cur.indexOf(n)<0).map(n=>[n,n])).concat([['__other','Someone else\u2026']]).forEach(([v,l])=>{
+    const o=document.createElement('option'); o.value=v; o.textContent=l; ss.appendChild(o); });
+  ss.addEventListener('change',()=>{ let v=ss.value; if(v==='__other') v=(prompt('Who is sponsoring the '+C.label+'?','')||'').trim(); if(v) put(cur.concat([v])); else render(); });
+  box.appendChild(ss);
+  const hs=headBlock(gsFn()); box.appendChild(el('span','gs-saved','Shows '+hs.start+' to '+hs.end));
+  return box;
 }
 function dayRibbon(tl,from,to){
   const span=Math.max(30,to-from);
