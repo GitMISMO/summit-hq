@@ -9860,7 +9860,9 @@ textarea,input,select{font-family:var(--ui,inherit)}
       shown=rows; dl.disabled=!rows.length;
     }
     paint();
-    if(!MEM && !memP && memTried<3) loadMembers().then(m=>{ if(cs.isConnected && (m || memTried<3)) paint(); });
+    /* repaint whatever Registrant Lists card is on screen when the read ends: the page often redraws the card while
+       Member 360 is being read, and the card that started the read is then gone (Dec 11, 2026) */
+    if(!MEM && !memP && memTried<3) loadMembers().then(m=>{ if(document.querySelector('select.ws-select[aria-label="Category"]') && (m || memTried<3)) paint(); });
     /* the list as an Excel workbook: one sheet, a bold header row that stays put and filters, real dates and dollars */
     function downloadList(rows){
       if(!rows.length) return;

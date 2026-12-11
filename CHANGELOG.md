@@ -4,7 +4,7 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-10
 
-- Dec 11, 2026 — Registrant Lists: the MISMO Member column fills in again. The page kept redrawing itself while it read Member 360, so the read never finished and the column stayed blank (Vanessa).
+- Dec 11, 2026 — Registrant Lists: the MISMO Member column fills in again. The page kept redrawing itself while it read Member 360, so the read never finished and the column stayed blank (Vanessa). When the page redraws the list during the read, the column now still fills in once the read ends.
 - Registration › Registrant Lists: a MISMO Member column (Member, Non-Member, or Staff for MBA/MISMO) after Category, a filter beside the Categories filter, and the column in Download Excel. It comes from Member 360's organizations list (paid through today or later); companies it can't match are listed under the table (CN-454, Vanessa).
 - A tab opened before the newest Summit HQ went live now saves nothing and shows a red bar, "Summit HQ was updated. Refresh the page to keep saving." Each publish stamps its build into the page and into build.json; the page checks it on opening, every 5 minutes, when the tab comes back into view and before saving (Jonna; on Dec 10 a tab opened before the Dec 9 update rewrote the website agenda without the Workshop header).
 - The website agenda: writing a General Sessions or Workshop block now keeps any field already in it that the page doesn't set itself, so a field added later can't be wiped by a page that doesn't know about it (Jonna).
