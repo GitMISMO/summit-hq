@@ -1981,6 +1981,26 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 58. Sponsor Intro is a role for a person on a segment (Amy, Dec 11, 2026) */
+  await check('A person on a segment can be marked Sponsor Intro', async () => {
+    const s = await open(opts());
+    await s.page.evaluate(async () => { const db = await window.claude.use('db');
+      await db.doc('people/si-spk').set({ i: 'si-spk', n: 'Erik Rowan', t: 'CEO', c: 'Sample Sponsor', st: { nola: { on: true, role: 'sponsor' } } });
+      await db.doc('schedule/gs-nola').set({ start: '09:00', end: '16:30', items: [
+        { id: 'g1', kind: 'Fireside Chat', title: 'Quantum Computing', desc: '', dur: 30, web: true, people: [{ id: 'si-spk', role: 'Speaker' }] }] }); });
+    await s.page.waitForTimeout(3000); await s.page.reload(); await s.page.waitForTimeout(5000);
+    await s.page.evaluate(() => window.__hqGo('gs')); await s.page.waitForTimeout(4000);
+    const opts2 = await s.page.evaluate(() => { const sel = [...document.querySelectorAll('#app-gs select')].find(x => [...x.options].some(o => o.value === 'Moderator')); if (!sel) return null;
+      const o = [...sel.options].map(x => x.value); sel.value = 'Sponsor Intro'; sel.dispatchEvent(new Event('change', { bubbles: true })); return o; });
+    expect(opts2 && opts2.includes('Sponsor Intro'), 'Sponsor Intro is not offered: ' + JSON.stringify(opts2));
+    await s.page.waitForTimeout(6000);
+    const it = (((s.store.schedule || {}).docs || {})['schedule/gs-nola'] || {}).items[0];
+    const ws = (((((s.store['feed-website-agenda'] || {}).doc || {}).summits || {}).nola || {}).gs || {}).sessions || [];
+    expect(it && it.people[0].role === 'Sponsor Intro' && ws[0] && ws[0].people[0] && ws[0].people[0].role === 'Sponsor Intro',
+      'Sponsor Intro was not saved or did not reach the website: ' + JSON.stringify({ it: it && it.people, ws: ws[0] && ws[0].people }));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
