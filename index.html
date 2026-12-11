@@ -9709,10 +9709,21 @@ textarea,input,select{font-family:var(--ui,inherit)}
   /* Vanessa, 2026-12-10 (CN-454): MISMO membership on each registrant, from Member 360's organizations
      list (read only): a Member is a company whose paid-through date (thru) is today or later. Matched
      to the company the way Champion Codes match (exact name, then the name with Inc, LLC and the like left off). */
-  let MEM=null, memLoading=false, memNote='';
+  let MEM=null, memLoading=false, memNote='', memP=null, memTried=0;
   const memNorm=x=>String(x||'').toLowerCase().replace(/&/g,' and ').replace(/\b(inc|llc|corp|corporation|co|company|ltd|the|lp|llp)\b\.?/g,' ').replace(/[^a-z0-9]+/g,'');
-  async function loadMembers(){
-    if(MEM||memLoading) return MEM; memLoading=true;
+  /* Dec 11, 2026 (Vanessa: the column stayed blank and "Reading…" never finished): while a read was under way this
+     answered at once with nothing, the caller repainted, the repaint asked again, and the page repainted without end,
+     starving the read. Now every caller shares the one read in progress, and a failed read is retried at most twice. */
+  function loadMembers(){
+    if(MEM) return Promise.resolve(MEM);
+    if(memP) return memP;
+    if(memTried>=3) return Promise.resolve(null);
+    memTried++;
+    memP=loadMembersOnce().finally(()=>{ memP=null; });
+    return memP;
+  }
+  async function loadMembersOnce(){
+    memLoading=true;
     try{
       const tk=window.ResourcesSession&&window.ResourcesSession.token&&window.ResourcesSession.token(); if(!tk){ memNote='no sign-in'; return null; }
       const RL='https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
@@ -9849,7 +9860,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       shown=rows; dl.disabled=!rows.length;
     }
     paint();
-    if(!MEM) loadMembers().then(()=>{ if(cs.isConnected) paint(); });
+    if(!MEM && !memP && memTried<3) loadMembers().then(m=>{ if(cs.isConnected && (m || memTried<3)) paint(); });
     /* the list as an Excel workbook: one sheet, a bold header row that stays put and filters, real dates and dollars */
     function downloadList(rows){
       if(!rows.length) return;
