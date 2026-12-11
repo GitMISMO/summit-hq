@@ -9709,7 +9709,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
   /* Vanessa, 2026-12-10 (CN-454): MISMO membership on each registrant, from Member 360's organizations
      list (read only): a Member is a company whose paid-through date (thru) is today or later. Matched
      to the company the way Champion Codes match (exact name, then the name with Inc, LLC and the like left off). */
-  let MEM=null, memLoading=false, memNote='', memP=null, memTried=0;
+  let MEM=null, memLoading=false, memNote='', memP=null, memTried=0, paintListNow=null;
   const memNorm=x=>String(x||'').toLowerCase().replace(/&/g,' and ').replace(/\b(inc|llc|corp|corporation|co|company|ltd|the|lp|llp)\b\.?/g,' ').replace(/[^a-z0-9]+/g,'');
   /* Dec 11, 2026 (Vanessa: the column stayed blank and "Reading…" never finished): while a read was under way this
      answered at once with nothing, the caller repainted, the repaint asked again, and the page repainted without end,
@@ -9859,10 +9859,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
         : (memLoading? 'Reading MISMO membership from Member 360\u2026' : 'MISMO membership could not be read ('+(memNote||'Member 360 did not answer')+'); it fills in for someone with Member 360 access.');
       shown=rows; dl.disabled=!rows.length;
     }
-    paint();
+    paint(); paintListNow=()=>{ if(cs.isConnected) paint(); };
     /* repaint whatever Registrant Lists card is on screen when the read ends: the page often redraws the card while
-       Member 360 is being read, and the card that started the read is then gone (Dec 11, 2026) */
-    if(!MEM && !memP && memTried<3) loadMembers().then(m=>{ if(document.querySelector('select.ws-select[aria-label="Category"]') && (m || memTried<3)) paint(); });
+       Member 360 is being read, and the card that started the read is then gone, so its own paint() only redraws the
+       old, detached card (Dec 11, 2026). paintListNow is the newest card's paint. */
+    if(!MEM && !memP && memTried<3) loadMembers().then(m=>{ if(paintListNow && (m || memTried<3)) paintListNow(); });
     /* the list as an Excel workbook: one sheet, a bold header row that stays put and filters, real dates and dollars */
     function downloadList(rows){
       if(!rows.length) return;
