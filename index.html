@@ -9727,10 +9727,11 @@ textarea,input,select{font-family:var(--ui,inherit)}
     try{
       const tk=window.ResourcesSession&&window.ResourcesSession.token&&window.ResourcesSession.token(); if(!tk){ memNote='no sign-in'; return null; }
       const RL='https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
-      const get=async n=>{ for(let a=0;a<3;a++){ try{ const r=await fetch(RL+'/member-360/data/'+encodeURIComponent(n),{cache:'no-store',headers:{Authorization:'Bearer '+tk}}); if(r.ok) return r.json(); if(r.status===403||r.status===401){ memNote='no Member 360 access'; return null; } }catch(e){} await new Promise(r=>setTimeout(r,700)); } return null; };
+      const get=async n=>{ for(let a=0;a<3;a++){ const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),20000); try{ const r=await fetch(RL+'/member-360/data/'+encodeURIComponent(n),{cache:'no-store',headers:{Authorization:'Bearer '+tk},signal:ac.signal}); if(r.ok){ const j=await r.json(); clearTimeout(tm); return j; } if(r.status===403||r.status===401){ clearTimeout(tm); memNote='no Member 360 access'; return null; } }catch(e){} clearTimeout(tm); await new Promise(r=>setTimeout(r,700)); } return null; };
       const head=await get('orgsdata'); const c=head&&head.data&&head.data.chunked; if(!c||!c.n){ if(!memNote) memNote='Member 360 did not answer'; return null; }
-      let txt=''; for(let i=0;i<c.n;i++){ const p=await get('orgsdata--'+c.ver+'-'+i); txt+=(p&&p.data&&p.data.s)||''; }
-      const orgs=JSON.parse(txt).orgs||[];
+      const ps=await Promise.all(Array.from({length:c.n},(_,i)=>get('orgsdata--'+c.ver+'-'+i)));
+      if(ps.some(p=>!(p&&p.data&&typeof p.data.s==='string'))){ if(!memNote) memNote='part of the list did not answer'; return null; }
+      const orgs=JSON.parse(ps.map(p=>p.data.s).join('')).orgs||[];
       const byName=new Map(), byNorm=new Map();
       orgs.forEach(o=>{ if(!o||!o.name) return; byName.set(o.name,o); const k=memNorm(o.name); if(k && !byNorm.has(k)) byNorm.set(k,o); });
       MEM={byName,byNorm}; memNote=''; return MEM;
@@ -9856,7 +9857,7 @@ textarea,input,select{font-family:var(--ui,inherit)}
       /* companies Member 360 could not match, so Vanessa can check them */
       const miss=[...new Set(all.filter(r=>r.mismo_member==='Non-Member' && r.mm_matched===false && r.company).map(r=>String(r.company).trim()))].sort((a,b)=>a.localeCompare(b));
       unm.textContent = MEM? (miss.length? 'Not found in Member 360 (shown as Non-Member), '+miss.length+': '+miss.join('; ') : 'Every company on this list was found in Member 360.')
-        : (memLoading? 'Reading MISMO membership from Member 360\u2026' : 'MISMO membership could not be read ('+(memNote||'Member 360 did not answer')+'); it fills in for someone with Member 360 access.');
+        : (memLoading? 'Reading MISMO membership from Member 360\u2026' : 'MISMO membership could not be read ('+(memNote||'Member 360 did not answer')+'); it fills in for someone with Member 360 access. Close and reopen this page to try again.');
       shown=rows; dl.disabled=!rows.length;
     }
     paint(); paintListNow=()=>{ if(cs.isConnected) paint(); };
