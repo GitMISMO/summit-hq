@@ -9734,15 +9734,36 @@ textarea,input,select{font-family:var(--ui,inherit)}
       const orgs=JSON.parse(ps.map(p=>p.data.s).join('')).orgs||[];
       const byName=new Map(), byNorm=new Map();
       orgs.forEach(o=>{ if(!o||!o.name) return; byName.set(o.name,o); const k=memNorm(o.name); if(k && !byNorm.has(k)) byNorm.set(k,o); });
-      MEM={byName,byNorm}; memNote=''; return MEM;
+      const byId=new Map(); orgs.forEach(o=>{ if(!o) return; [o.id,o.aptifyId,o.aptify_id,o.aptify].forEach(v=>{ if(v!=null&&v!=='') byId.set(String(v),o); }); });
+      MEM={byName,byNorm,byId}; memNote=''; return MEM;
     }catch(e){ memNote='Member 360 could not be read'; return null; }
     finally{ memLoading=false; }
   }
+  /* Dec 11, 2026 (CN-463, Vanessa): names Summit HQ can't work out on its own: the company as Aptify spells it (name
+     with Inc/LLC and the like left off, letters and numbers only) -> [Member 360's organization name, its Aptify id].
+     The last three are in Member 360 but not current, so they show Non-Member without being listed as not found. */
+  const MEM_ALIAS={
+    fanniemaeresidential:['Fannie Mae Single-Family',700374],
+    freddiemacresidential:['Freddie Mac Single-Family',742440],
+    ice:['ICE Mortgage Technology',709772],
+    vantagescore:['VantageScore Solutions, LLC',9411485],
+    atlanticbaymortgagegroup:['Atlantic Bay Mortgage',9176040],
+    gbcfunding:['Georgia Banking Company (GBC Mortgage)',9742044],
+    trextidgewellresultsexperience:['TReX',9746394],
+    innovis:['Factual Data',103269],
+    a360inc:['a360 Notary Solutions, Inc. - Notary Hub',9746285],
+    ameriprisebankfsb:['Ameriprise Bank',9359907],
+    neighborsfederalcreditunion:['Neighbors Credit Union',9743576]
+  };
   /* 'Staff', 'Member', 'Non-Member', or '' while Member 360 has not been read; r.mm_matched says if the company was found */
   function memberOf(r){
     if(r.category==='MBA/MISMO') return 'Staff';
     if(!MEM) return '';
-    const o=MEM.byName.get(r.company)||MEM.byNorm.get(memNorm(r.company))||null;
+    let o=null;
+    const cid=String(r.company_id||r.aptify_company_id||'').trim();
+    if(cid && MEM.byId.has(cid)) o=MEM.byId.get(cid);
+    if(!o) o=MEM.byName.get(r.company)||MEM.byNorm.get(memNorm(r.company))||null;
+    if(!o){ const a=MEM_ALIAS[memNorm(r.company)]; if(a) o=MEM.byName.get(a[0])||MEM.byNorm.get(memNorm(a[0]))||MEM.byId.get(String(a[1]))||null; }
     r.mm_matched=!!o;
     return o && /^\d{4}-\d{2}-\d{2}/.test(String(o.thru||'')) && String(o.thru).slice(0,10)>=todayIso()? 'Member' : 'Non-Member';
   }
