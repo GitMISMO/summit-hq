@@ -877,24 +877,18 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s2.errs); await s2.close();
   });
 
-  /* 25. The TrackPod sheet for the name tag scanners fills itself from the Schedule (Jonna, Nov 18) */
-  await check('The TrackPod scanner sheet fills from the Schedule', async () => {
+  /* 25. TrackPod is no longer used (Jonna, Dec 11, 2026): no TrackPod Scanner Sheet download, and no template behind it */
+  await check('The TrackPod Scanner Sheet is gone from Downloads', async () => {
     const s = await open(opts());
     await s.page.evaluate(() => window.__hqGo('people')); await s.page.waitForTimeout(4000);
-    const [dl] = await Promise.all([s.page.waitForEvent('download', { timeout: 15000 }).catch(() => null), s.page.evaluate(() => window.__trackpod.file())]);
-    expect(dl && /^TP - .*Summit\.xlsx$/.test(dl.suggestedFilename()), 'no TrackPod sheet downloaded: ' + (dl && dl.suggestedFilename()));
-    const buf = require('fs').readFileSync(await dl.path()).toString('latin1');
-    const i = buf.indexOf('xl/worksheets/sheet3.xml<?xml'), sheet = buf.slice(i, buf.indexOf('</worksheet>', i));
-    expect(/Artificial Intelligence COP/.test(sheet) && /AICOP20\d\d/.test(sheet) && /Newcomer Orientation/.test(sheet) && /Scan In/.test(sheet),
-      'the scanned sessions are missing from the Sessions sheet');
-    expect(!/General Sessions|Board of Directors|Reception|Breakfast/.test(sheet), 'a session nobody scans went on the sheet');
-    expect(/<c r="C1" s="8"/.test(sheet) && /<xm:sqref>M2:M\d+<\/xm:sqref>/.test(sheet), 'the template\'s red headers or Scan Directions dropdown were lost');
-    expect(!/jcritchley|245- 0356/.test(buf), 'a phone or email came from the page rather than Summit HQ\'s data');
+    const offered = await s.page.evaluate(() => [...document.querySelectorAll('body *:not(script):not(style)')].some(e => !e.children.length && /TrackPod/.test(e.textContent)));
+    expect(!offered && !(await s.page.evaluate(() => !!window.__trackpod)), 'the TrackPod Scanner Sheet is still offered');
+    expect(!fs.existsSync(path.join(ROOT, 'lib', 'tp-template.xlsx')), 'the TrackPod template is still in lib/');
     noErrors(s.errs); await s.close();
   });
 
-  /* 25b. MyMISMO's Session Check-In gets the TrackPod sheet's sessions (CN-056, Nov 27, 2026) */
-  await check('MyMISMO check-in sessions match the TrackPod sheet', async () => {
+  /* 25b. MyMISMO's Session Check-In gets the sessions scanned at the door (CN-056, Nov 27, 2026) */
+  await check('MyMISMO check-in sessions match the sessions scanned at the door', async () => {
     const old = { updated: '2026-01-01T00:00:00Z', summits: { past: { sessions: [{ code: 'AICOP2026', name: 'Old', room: 'R', date: '2026-04-20', start: 540, end: 720, desc: '' }] },
       later: { sessions: [{ code: 'AICOP2028', name: 'Later', room: 'R', date: '2028-04-20', start: 540, end: 720, desc: '' }], extra: 1 } } };
     const s = await open(opts({ store: { 'feed-mymismo-checkin': old } }));
@@ -902,10 +896,10 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     for (let i = 0; i < 30 && !(((s.store['feed-mymismo-checkin'] || {}).summits || {}).nola); i++) await s.page.waitForTimeout(500);
     const feed = s.store['feed-mymismo-checkin'] || {};
     const ses = ((feed.summits || {}).nola || {}).sessions || [];
-    const tp = await s.page.evaluate(() => window.__trackpod.sessions());
+    const tp = await s.page.evaluate(() => window.__scanSessions());
     expect(feed.updated && feed.updated !== old.updated && ses.length > 5, 'the check-in feed was not written: ' + JSON.stringify(feed).slice(0, 300));
     expect(ses.length === tp.length && ses.every((x, i) => x.name === tp[i].name && x.room === tp[i].room && x.code === tp[i].stem + '2027' && x.start === tp[i].start && x.end === tp[i].end),
-      'the check-in sessions are not the TrackPod sheet\'s: ' + JSON.stringify(ses.slice(0, 2)));
+      'the check-in sessions are not the ones scanned at the door: ' + JSON.stringify(ses.slice(0, 2)));
     const ai = ses.find(x => x.code === 'AICOP2027');
     expect(ai && ai.date === '2027-01-11' && ai.start === 540 && ai.end === 720 && /AI Community of Practice/.test(ai.desc) && ai.room, 'the AI COP row is not right: ' + JSON.stringify(ai));
     expect(ses.every(x => /^\d{4}-\d\d-\d\d$/.test(x.date) && typeof x.desc === 'string') && ses.some(x => x.code === 'NewO2027'), 'a date or description is not in shape, or Newcomer Orientation is missing');
