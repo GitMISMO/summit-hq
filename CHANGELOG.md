@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-11
+
+- People › Downloads no longer has the TrackPod Scanner Sheet, and its template is gone: MISMO no longer uses TrackPod. MyMISMO's Session Check-In keeps the same sessions and codes (Jonna).
+
 ## 2026-12-10
 
 - Registrant Lists: reading Member 360 for the MISMO Member column now gives up after 20 seconds a try and says so in plain words instead of waiting forever; the parts are read together (CN-462).
