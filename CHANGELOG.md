@@ -4,6 +4,7 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-11
 
+- General Sessions and Workshop: a person on a segment can now be marked Sponsor Intro, as well as Speaker, Moderator, Panelist or Host (Amy).
 - People › Downloads no longer has the TrackPod Scanner Sheet, and its template is gone: MISMO no longer uses TrackPod. MyMISMO's Session Check-In keeps the same sessions and codes (Jonna).
 
 ## 2026-12-10
