@@ -2001,6 +2001,27 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 59. Automatic accessibility scan (summit-a11y, Safety Worker, CN-475, Dec 12, 2026): axe-core reads
+        each main page for WCAG A and AA problems (labels, names, keyboard use, contrast) and fails on any
+        new one. Two known problems are listed in KNOWN until the design is changed: low-contrast grey
+        text in the left menu and small notes, and the Notes header holding a button. Remove a rule from
+        KNOWN once it is fixed, so it can never come back. */
+  await check('Accessibility scan finds no new problems on the main pages', async () => {
+    const KNOWN = ['color-contrast', 'nested-interactive'];
+    const axeSrc = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+    const s = await open(opts());
+    await s.page.waitForTimeout(4000);
+    await s.page.addScriptTag({ content: axeSrc });
+    const bad = [];
+    for (const pg of [null, 'gs', 'people', 'reg', 'trunk', 'sys']) {
+      if (pg) { await s.page.evaluate(p => { try { window.__hqGo(p); } catch (e) {} }, pg); await s.page.waitForTimeout(2500); }
+      const v = await s.page.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa'] }).then(r => r.violations.map(x => ({ id: x.id, n: x.nodes.length, t: x.nodes.slice(0, 3).map(n => n.target.join(' ')) }))));
+      for (const x of v) if (!KNOWN.includes(x.id)) bad.push((pg || 'start') + ': ' + x.id + ' (' + x.n + ') ' + x.t.join(' | '));
+    }
+    expect(!bad.length, 'Accessibility problems:\n' + bad.join('\n'));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
