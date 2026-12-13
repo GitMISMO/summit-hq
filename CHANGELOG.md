@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-12
+
+- The page opens faster: the Help text (120 KB) is now its own file, help.html, loaded the first time Help is opened. Nothing in Help changed (CN-494, summit-speed).
+
 ## 2026-12-11
 
 - General Sessions and Workshop: a person on a segment can now be marked Sponsor Intro, as well as Speaker, Moderator, Panelist or Host (Amy).

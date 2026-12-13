@@ -30,6 +30,7 @@ async function open(opts = {}) {
       const f = u.split('/lib/')[1].split('?')[0];
       return r.fulfill({ body: fs.readFileSync(path.join(ROOT, 'lib', f)), contentType: 'text/javascript' });
     }
+    if (u.startsWith('http://hq.test/summit-hq/help.html')) return r.fulfill({ body: fs.readFileSync(path.join(ROOT, 'help.html')), contentType: 'text/html' });
     if (u.startsWith('http://hq.test/summit-hq/')) return r.fulfill({ body: fs.readFileSync(file), contentType: 'text/html' });
     if (u.includes('/assets/session.js')) return r.fulfill({ contentType: 'application/javascript', body: SESSION(opts.email) });
     if (u.includes('/assets/back.js')) return r.fulfill({ contentType: 'application/javascript', body: await backJs() });

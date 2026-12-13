@@ -27,9 +27,17 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
   const opts = o => Object.assign({ browser }, o || {});
 
   /* 1. Every script on every page reads as valid JavaScript */
+  await check('Help text loads from help.html when Help opens', async () => {
+    const s = await open(opts());
+    expect(await s.page.evaluate(() => document.querySelectorAll('#app-help details.hp-sec').length) === 0, 'Help text should not be in the page until Help opens');
+    await s.page.evaluate(() => window.__hqGo('help')); await s.page.waitForTimeout(1500);
+    const n = await s.page.evaluate(() => ({ secs: document.querySelectorAll('#app-help details.hp-sec').length, who: document.querySelectorAll('#app-help .hp-who:not([hidden])').length }));
+    expect(n.secs > 5 && n.who === 1, 'Help did not load or bind: ' + JSON.stringify(n));
+  });
+
   await check('Every page script parses', async () => {
     const bad = [];
-    for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html'))) {
+    for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && f !== 'help.html')) {
       const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
       const re = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g; let m, i = 0;
       while ((m = re.exec(html))) {
@@ -44,7 +52,7 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
   await check('Every page has the shared mismo.org tab icon and no other', async () => {
     const ICON = '<link rel="icon" type="image/png" sizes="48x48" href="https://resources.mismo.org/assets/favicon-48x48.png">';
     const bad = [];
-    for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html'))) {
+    for (const f of fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && f !== 'help.html')) {
       const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
       const head = (html.match(/<head>([\s\S]*?)<\/head>/i) || [])[1] || '';
       const icons = head.match(/<link\b[^>]*\brel=["']?(?:shortcut )?icon\b[^>]*>/gi) || [];
@@ -1819,7 +1827,7 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     const RELAY = 'https://rgvdi67cg27o5kcmiytcqbqnrm0hmztx.lambda-url.us-east-1.on.aws';
     const FLOWS = ['https://*.environment.api.powerplatform.com', 'https://*.logic.azure.com'];
     const bad = [];
-    const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html'));
+    const pages = fs.readdirSync(ROOT).filter(f => f.endsWith('.html') && f !== 'help.html');
     for (const f of pages) {
       const html = fs.readFileSync(path.join(ROOT, f), 'utf8');
       const head = (html.match(/<head>([\s\S]*?)<\/head>/i) || [])[1] || '';

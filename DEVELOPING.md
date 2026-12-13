@@ -1,12 +1,13 @@
 # Working on Summit HQ
 
-Summit HQ is where MISMO plans its Summits: the schedule, the Run of Show tasks, the hotel resume and specs, General Sessions, the Workshop, People (speakers, the Board, the MISMO Team, sponsors, prospects), the trunk, registration and Help. It lives at **resources.mismo.org/summit-hq/**, and its owner is Jonna Critchley. Read this file first, then the **Help** tab inside the page (the `app-help` section of `index.html`). Help is the user guide and must be updated with every change people would notice.
+Summit HQ is where MISMO plans its Summits: the schedule, the Run of Show tasks, the hotel resume and specs, General Sessions, the Workshop, People (speakers, the Board, the MISMO Team, sponsors, prospects), the trunk, registration and Help. It lives at **resources.mismo.org/summit-hq/**, and its owner is Jonna Critchley. Read this file first, then the **Help** tab inside the page (the `app-help` section of `index.html`). Help (`help.html`, loaded into the `app-help` section when opened) is the user guide and must be updated with every change people would notice.
 
 ## What Is Where
 
 | File | What it is |
 | --- | --- |
 | `index.html` | The whole app in one file (about 32,000 lines): every tab, its styles and its script. It is edited directly; there is no build step. |
+| `help.html` | The Help text (the inside of `#app-help`), fetched the first time Help opens (CN-494, summit-speed). Edit Help here, not in `index.html`; the loader and its buttons are in the "HELP" script. |
 | `speaker.html` | The public form a speaker opens from their speaker email to send their bio and headshot. |
 | `travel.html` | The public form the MISMO Team uses to send their travel dates. |
 | `board.html` | The public page where a Board member answers In Person or Virtual. |
