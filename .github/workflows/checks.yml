@@ -23,17 +23,31 @@ concurrency:
 jobs:
   checks:
     if: ${{ !inputs.skip_checks }}
+    # Jonna, Dec 15, 2026: the checks run in 8 parts side by side (tests/run.js, SHARD=k/8), so an
+    # upload goes live in about 10 minutes instead of 30. Every part must pass before publish runs.
+    name: checks (part ${{ matrix.part }} of 8)
     runs-on: ubuntu-latest
-    # 30, not 20 (Dec 3, 2026): with 51 checks the run passed 20 minutes and was cancelled before publishing
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm install --no-audit --no-fund
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Reuse the downloaded browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
       - run: npm test
+        env:
+          SHARD: ${{ matrix.part }}/8
   publish:
     needs: checks
     if: ${{ always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && (needs.checks.result == 'success' || (needs.checks.result == 'skipped' && inputs.skip_checks)) }}
