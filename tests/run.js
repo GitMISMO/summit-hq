@@ -11,11 +11,18 @@ const { open, NOW, ROOT } = require('./harness');
 const results = [];
 let browser;
 const only = process.argv.slice(2);
+/* Jonna, Dec 15, 2026: "everyone is used to seeing updates happen within minutes". GitHub runs
+   the checks in parallel parts: SHARD=k/n runs every n-th check starting at the k-th (1-based),
+   so the parts together run each check exactly once. Unset, every check runs, as before. */
+const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.SHARD || '');
+let seq = 0;
 
 async function check(name, fn) {
+  const my = seq++;
+  if (SHARD && my % +SHARD[2] !== +SHARD[1] - 1) return;
   if (only.length && !only.some(o => name.toLowerCase().includes(o.toLowerCase()))) return;
   const t0 = Date.now();
-  try { await fn(); results.push({ name, ok: true, ms: Date.now() - t0 }); console.log('  PASS  ' + name); }
+  try { await fn(); results.push({ name, ok: true, ms: Date.now() - t0 }); console.log('  PASS  ' + name + '  (' + Math.round((Date.now() - t0) / 1000) + 's)'); }
   catch (e) { results.push({ name, ok: false, why: e.message }); console.log('  FAIL  ' + name + '\n        ' + String(e.message).split('\n').join('\n        ')); }
 }
 function expect(cond, msg) { if (!cond) throw new Error(msg); }
@@ -2052,6 +2059,6 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
 
   await browser.close();
   const failed = results.filter(r => !r.ok);
-  console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
+  console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed' + (SHARD ? ' in part ' + SHARD[1] + ' of ' + SHARD[2] + ' (' + seq + ' checks in all).' : '.'));
   process.exit(failed.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

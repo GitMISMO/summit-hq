@@ -8,3 +8,5 @@ They run on GitHub after every upload (`.github/workflows/checks.yml`). To run o
 name: `node tests/run.js "past summits"`.
 
 When you add a feature, add a check for it to `run.js`.
+
+On GitHub the checks run in 8 parts side by side (`SHARD=1/8` to `SHARD=8/8`); each part runs every 8th check. `SHARD=3/8 npm test` runs one part locally.
