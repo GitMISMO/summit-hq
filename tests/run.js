@@ -2057,6 +2057,28 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 60. An emailed file goes on as the bio only when it names the speaker (Jonna, Dec 15, 2026) */
+  await check('An emailed file that is not about the speaker waits instead of becoming their bio', async () => {
+    const s = await open(opts());
+    const b64 = t => Buffer.from(t, 'utf8').toString('base64');
+    const notice = 'Sample AUS Pre- and Post- Decision Notice. [CREDITOR NAME] may use Automated Decision-Making Technologies to assist in determining whether you are eligible for a mortgage.';
+    const real = 'Dana Biotest leads mortgage technology at Sample Bank, where she has worked for twelve years.';
+    await s.page.evaluate(async ([n1, n2]) => { const db = await window.claude.use('db');
+      await db.doc('people/zz-notice').set({ i: 'zz-notice', n: 'Chris Noticeperson', e: 'chris@example.org', st: { nola: { on: true, role: 'speaker', steps: {}, itok: 'zzbio1' } } });
+      await db.doc('people/zz-real').set({ i: 'zz-real', n: 'Dana Biotest', e: 'dana@example.org', st: { nola: { on: true, role: 'speaker', steps: {}, itok: 'zzbio2' } } });
+      const at = '2026-10-31T12:00:00Z';
+      await db.doc('feeds/sm-zzbio1').set({ t: 'zzbio1', fileName: 'Draft 2_Sample Notice.txt', fileType: 'text/plain', file: n1, fileAt: at, at });
+      await db.doc('feeds/sm-zzbio2').set({ t: 'zzbio2', fileName: 'Bio.txt', fileType: 'text/plain', file: n2, fileAt: at, at });
+      await db.doc('feeds/speaker-mail-in').set({ items: { zzbio1: at, zzbio2: at } }); }, [b64(notice), b64(real)]);
+    await s.page.waitForTimeout(3000); await s.page.reload(); await s.page.waitForTimeout(5000);
+    await s.page.evaluate(() => window.__hqGo('people')); await s.page.waitForTimeout(9000);
+    const got = await s.page.evaluate(() => { const all = window.__people.all(); const g = i => { const p = all.find(x => x.i === i) || {}; return { bio: p.bio || '', held: ((p.st || {}).nola || {}).mHold || {} }; };
+      return { notice: g('zz-notice'), real: g('zz-real') }; });
+    expect(!got.notice.bio && got.notice.held.bio, 'a file that does not name the speaker became their bio, or was not held: ' + JSON.stringify(got.notice));
+    expect(/Dana Biotest leads mortgage technology/.test(got.real.bio), 'a real bio naming the speaker was not taken: ' + JSON.stringify(got.real));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed' + (SHARD ? ' in part ' + SHARD[1] + ' of ' + SHARD[2] + ' (' + seq + ' checks in all).' : '.'));
