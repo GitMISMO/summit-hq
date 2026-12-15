@@ -565,7 +565,7 @@
         <li>Go to <b>github.com/GitMISMO/summit-hq</b> and download the current <code>index.html</code>. Always start from the copy on GitHub; an older copy would undo recent changes.</li>
         <li>Make the change. Keep the sign-in block at the very top of the file.</li>
         <li>On the repository page choose <b>Add file &rarr; Upload files</b>, drop in the new <code>index.html</code>, write a short note of what changed, and press <b>Commit changes</b>.</li>
-        <li>GitHub runs Summit HQ&rsquo;s checks, and only when they pass does it go live on resources.mismo.org, about 4 minutes after the upload. Reload Summit HQ to see it. If a check fails, the page stays as it was and GitHub emails you which check failed.</li>
+        <li>GitHub runs Summit HQ&rsquo;s checks, and only when they pass does it go live on resources.mismo.org, about 10 minutes after the upload. Reload Summit HQ to see it. If a check fails, the page stays as it was and GitHub emails you which check failed.</li>
       </ol>
       <p>Two helpers live in the <code>lib</code> folder beside <code>index.html</code> and load only when they are used: <code>docx.js</code> writes the resume as a Word file, and <code>pdfjs-lib.js</code> with <code>pdfjs-worker.js</code> read a hotel contract PDF in Add A Summit. Leave that folder in place; without it those two buttons stop working.</p>
       <p>Each part of Summit HQ waits until its own information has loaded before it saves anything, so a slow connection can never write a blank copy over real work. If a save is tried too early it says <b>Still loading</b>; try again a moment later.</p>

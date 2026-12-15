@@ -4,6 +4,7 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-15
 
+- Updates go live in about 10 minutes instead of about 30: GitHub now runs Summit HQ's checks in 8 parts side by side, and every part must still pass before anything publishes (Jonna).
 - People: the Add as a New Speaker, New Prospect and MISMO Team add boxes no longer let the browser or a password manager fill them, the Email box takes only an email address, and nothing is added while it holds something else (Amy: the browser had filled the boxes with team names and added Bernardo Jordan as a speaker).
 
 ## 2026-12-12

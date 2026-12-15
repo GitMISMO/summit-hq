@@ -81,7 +81,7 @@ TrackPod is no longer used (Jonna, Dec 11, 2026): the TrackPod Scanner Sheet dow
 4. Add a line to `CHANGELOG.md`.
 5. Upload through GitHub (github.com/GitMISMO/summit-hq, Add file › Upload files, commit to main).
 6. **Publishing is automatic.** The Summit HQ Checks and Publish workflow (`.github/workflows/checks.yml`) runs the checks on every upload and publishes the site only if they pass; if one fails, the site stays on the version before and GitHub emails the uploader. Emergency only: Actions › Summit HQ Checks and Publish › Run workflow › Skip the checks.
-The checks job may run up to 30 minutes (`timeout-minutes` in `checks.yml`, Dec 3, 2026): the full run (51 checks) now takes about 20, and the old 20-minute limit cancelled two uploads before they could publish.
+The checks run in 8 parts side by side (Dec 15, 2026, Jonna: "everyone is used to seeing updates happen within minutes"): `checks.yml` runs `npm test` with `SHARD=k/8` for k = 1 to 8, and `tests/run.js` then runs every 8th check starting at the k-th, so together the parts run each check once. Each part has 20 minutes; publish waits for all 8 to pass. An upload goes live in about 10 minutes (it was about 30 with one long run). `SHARD=2/8 npm test` runs one part locally; with no SHARD every check runs. Each check's time prints beside it, to rebalance the parts if one grows slow.
 7. Uploading a test change and the feature it tests as two separate commits runs the checks twice; make sure each commit passes on its own.
 
 ## The Checks
