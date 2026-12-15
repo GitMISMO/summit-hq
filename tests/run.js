@@ -2030,6 +2030,26 @@ const minsAgo = m => new Date(new Date(NOW).getTime() - m * 60000).toISOString()
     noErrors(s.errs); await s.close();
   });
 
+  /* 59. The add boxes aren't filled by the browser, and a name in Email stops the add (Amy, Dec 15, 2026) */
+  await check('Add as a New Speaker refuses a name in the Email box', async () => {
+    const s = await open(opts());
+    s.page.on('dialog', d => d.accept());
+    await s.page.evaluate(() => window.__hqGo('people')); await s.page.waitForTimeout(2500);
+    await s.page.evaluate(() => window.__pane.open('people:lOpen')); await s.page.waitForTimeout(2500);
+    const box = await s.page.evaluate(() => { const f = [...document.querySelectorAll('.addform')].find(x => /Add as a New Speaker/.test(x.textContent)); if (!f) return null;
+      return [...f.querySelectorAll('input')].map(i => ({ type: i.type, ac: i.getAttribute('autocomplete'), name: i.name, keep: i.dataset.keep })); });
+    expect(box && box.length === 4 && box.every(i => i.ac === 'off' && /^hq-/.test(i.name)) && box[1].type === 'email', 'the add boxes can still be filled by the browser: ' + JSON.stringify(box));
+    const fill = (vals) => s.page.evaluate(v => { const f = [...document.querySelectorAll('.addform')].find(x => /Add as a New Speaker/.test(x.textContent));
+      [...f.querySelectorAll('input')].forEach((i, k) => { i.value = v[k]; }); f.querySelector('button').click(); }, vals);
+    await fill(['Bernardo Jordan', 'Leeann Walker', 'Mark Kleingers', 'Kathryn Williams']); await s.page.waitForTimeout(2500);
+    let ppl = await s.page.evaluate(() => window.__people.all().map(p => p.n));
+    expect(!ppl.includes('Bernardo Jordan'), 'a person was added with a name in the Email box');
+    await fill(['Pat Newspeaker', 'pat@example.org', 'CTO', 'Sample Bank']); await s.page.waitForTimeout(3000);
+    ppl = await s.page.evaluate(() => window.__people.all().filter(p => p.n === 'Pat Newspeaker').map(p => p.e));
+    expect(ppl.length === 1 && ppl[0] === 'pat@example.org', 'a proper new speaker was not added: ' + JSON.stringify(ppl));
+    noErrors(s.errs); await s.close();
+  });
+
   await browser.close();
   const failed = results.filter(r => !r.ok);
   console.log('\n' + (results.length - failed.length) + ' of ' + results.length + ' checks passed.');
