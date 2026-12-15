@@ -28520,6 +28520,16 @@ async function smBioText(m){
   if(!m.file || !window.BioText) return '';
   try{ return String(await window.BioText.read(smBlob(m.file,m.fileType), m.fileName||'bio')||'').trim().slice(0,5000); }catch(e){ return ''; }
 }
+/* Jonna, Dec 15, 2026: a draft credit-denial notice (Chris McEntee) and a blank Form W-9 (Brian
+   Vieaux) were emailed in as attachments, read in as their bios, and reached the website agenda.
+   A file's words go on as the bio by themselves only when they name the speaker (their first or
+   last name); anything else waits on their row as "A new bio" for someone to look at and choose. */
+function bioNamesThem(p,text){
+  const t=String(text||'').toLowerCase();
+  const words=String(p&&p.n||'').toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-z\u00c0-\u024f\s'-]/g,' ').split(/\s+/)
+    .filter(w=>w.length>2 && !/^(jr|sr|iii|phd|cpa|cmb|mba)$/.test(w));
+  return words.some(w=>t.includes(w));
+}
 async function smApplyOne(p,m,at){
   const st=stOf(p), f={}, sf={mat:at||m.at||new Date().toISOString()}, got=[], held=Object.assign({},st.mHold||{});
   const pic=String(m.photo||'');
@@ -28533,7 +28543,7 @@ async function smApplyOne(p,m,at){
     f.biofile={name:String(m.fileName).slice(0,120), type:String(m.fileType||'').slice(0,100), tok:m.t, at:m.fileAt||sf.mat,
       size:m.file? Math.round(String(m.file).length*0.75) : (m.fileSize||0), src:'email', big:!m.file};
     const text=await smBioText(m);
-    if(text && !hasBio(p)){ f.bio=text; got.push('bio'); delete held.bio; }
+    if(text && !hasBio(p) && bioNamesThem(p,text)){ f.bio=text; got.push('bio'); delete held.bio; }
     else if(text) held.bio=m.fileAt||sf.mat;
     else if(!got.includes('bio')) got.push('bio file');
   }
