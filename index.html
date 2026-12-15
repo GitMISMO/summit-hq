@@ -5805,6 +5805,7 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 #app-people .addform::before{content:"\2026 or add somebody new \2014  they join this summit and stay on the master list";
   grid-column:1 / -1;font-size:11.5px;color:var(--ink-3);line-height:1.4}
 #app-people .addform .btn{align-self:end}
+.addform input.bad{border-color:var(--bad);background:var(--bad-soft);outline-color:var(--bad)}
 #app-people .blank{padding:22px 16px;text-align:center;color:var(--ink-3);font-size:12.5px}
 #app-people .blank b{display:block;font-family:var(--display);color:var(--ink-2);font-size:13px;margin-bottom:3px}
 /* Jonna, 2026-09-22: no page title on Hotel Specs or People — the tab strip above and
@@ -27287,16 +27288,39 @@ function addBlock(){
   return wrap;
 }
 
+/* Amy, Dec 15, 2026: the browser filled Add as a New Speaker's boxes with MISMO team names
+   (Bernardo Jordan in Name, Leeann Walker in Email, Mark Kleingers in Title, Kathryn Williams in
+   Company) and the person was added. The add boxes now ask the browser and password managers not
+   to fill them, the Email box takes only an email address, and nothing is added while the Email
+   box holds something that isn't one. */
+function noFill(i, key){
+  i.setAttribute('autocomplete','off');
+  i.name='hq-'+key+'-'+Math.random().toString(36).slice(2,8);
+  i.setAttribute('data-lpignore','true'); i.setAttribute('data-1p-ignore','true'); i.setAttribute('data-form-type','other');
+  i.spellcheck=false;
+  if(key==='e'){ i.type='email'; i.inputMode='email'; }
+  return i;
+}
+const notEmail=v=>{ v=String(v||'').trim(); return !!v && !/^[^\s@,;<>"]+@[^\s@,;<>"]+\.[a-z]{2,}$/i.test(v); };
+function badEmail(i){
+  if(!notEmail(i.value)) { i.classList.remove('bad'); i.removeAttribute('aria-invalid'); return false; }
+  i.classList.add('bad'); i.setAttribute('aria-invalid','true');
+  try{ i.focus(); i.select(); }catch(e){}
+  try{ (window.__hqFlash||alert)('\u201c'+i.value.trim()+'\u201d isn\u2019t an email address. Fix it or clear the Email box, then add them.'); }catch(e){}
+  return true;
+}
 function addForm(){
   const f=el('div','addform');
   const mk=(lab,ph,key)=>{ const i=document.createElement('input'); i.type='text'; i.placeholder=ph||'';
     if(key) i.dataset.keep='new:'+key;
+    noFill(i,key);
     const w=el('div','fldmini'); w.appendChild(el('label',null,lab)); w.appendChild(i); f.appendChild(w); return i; };
   const n=mk('Name','Somebody new','n'), e=mk('Email','','e'), t=mk('Title','','t'), c=mk('Company','','c');
   const b=el('button','btn','Add as a New Speaker'); b.type='button';
   b.title='Adds them to this summit as a speaker, and to the master list for every summit after it.';
   const go=()=>{
     const nm=n.value.trim(); if(!nm){ n.focus(); return; }
+    if(badEmail(e)) return;
     const had=samePerson({n:nm,e:e.value.trim()});
     let id;
     if(had){ id=had.i; fillIn(had,{e:e.value,t:t.value,c:c.value},'details for '+had.n);
@@ -29168,12 +29192,13 @@ function prospectAdd(){
   q.addEventListener('input',draw);
   /* somebody new */
   const f=el('div','addform');
-  const mk=(lab,key)=>{ const i=document.createElement('input'); i.type='text'; i.dataset.keep='pros:'+key;
+  const mk=(lab,key)=>{ const i=document.createElement('input'); i.type='text'; i.dataset.keep='pros:'+key; noFill(i,key);
     const w=el('div','fldmini'); w.appendChild(el('label',null,lab)); w.appendChild(i); f.appendChild(w); return i; };
   const n=mk('Name','n'), c=mk('Company','c'), t=mk('Title','t'), e=mk('Email','e');
   const go=el('button','btn','Add New Prospect'); go.type='button';
   go.addEventListener('click',()=>{
     const nm=n.value.trim(); if(!nm){ n.focus(); return; }
+    if(badEmail(e)) return;
     const had=samePerson({n:nm,e:e.value.trim()});
     if(had){ fillIn(had,{e:e.value,t:t.value,c:c.value},'details for '+had.n);
       if(!onSummit(had) && !isProspect(had)) patchSt(had.i,{prospect:true},'a speaker prospect');
@@ -29683,7 +29708,7 @@ function drawTravelAsk(){
 }
 function ttAdd(){
   const f=el('div','addform tt-add');
-  const mk=(lab,key,type)=>{ const i=el('input'); i.type=type||'text'; i.dataset.keep='tt-new:'+key;
+  const mk=(lab,key,type)=>{ const i=el('input'); i.type=type||'text'; i.dataset.keep='tt-new:'+key; noFill(i,key);
     const w=el('div','fldmini'); w.appendChild(el('label',null,lab)); w.appendChild(i); f.appendChild(w); return i; };
   const n=mk('Name','n'), e=mk('Email','e','email');
   const rw=el('div','fldmini'); rw.appendChild(el('label',null,'Group'));
@@ -29691,6 +29716,7 @@ function ttAdd(){
   const b=el('button','btn','Add to the Team List'); b.type='button';
   b.addEventListener('click',()=>{
     const nm=n.value.trim(); if(!nm){ n.focus(); return; }
+    if(badEmail(e)) return;
     const ppl=Object.assign({},ttDoc().ppl||{}); let id=ttSlug(nm).slice(0,30)||('p'+Date.now().toString(36));
     if(ppl[id]) id=id+'-'+Date.now().toString(36).slice(-3);
     ppl[id]={n:nm, e:e.value.trim(), role:r.value, go:''};
