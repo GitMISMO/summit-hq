@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-27
+
+- Help brought up to date (weekly Map Check): the event app is no longer named as where the schedule, sessions or bullets go, or as Vanessa's job; registrations also arrive every hour during Summit week; and Jonna, not Perry, runs the save relay.
+
 ## 2026-12-15
 
 - People: a file emailed in by a speaker goes on as their bio by itself only when it names them; anything else waits on their row as "A new bio" to look at (Jonna: a draft credit-denial notice and a blank Form W-9 had been read in as bios and reached the website agenda; both were taken off, and Rob Chrane's company corrected to Down Payment Resource).
