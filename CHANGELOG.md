@@ -2,6 +2,10 @@
 
 One line per change people would notice, newest first. Before October 27, 2026 changes were uploaded without descriptions; the page has been in use since September 26, 2026.
 
+## 2026-12-29
+
+- MyMISMO's attendee list now says whether each registered person is coming in person, virtually or both, for the attendee card (Amy's request, approved by Jonna).
+
 ## 2026-12-27
 
 - Help brought up to date (weekly Map Check): the event app is no longer named as where the schedule, sessions or bullets go, or as Vanessa's job; registrations also arrive every hour during Summit week; and Jonna, not Perry, runs the save relay.
