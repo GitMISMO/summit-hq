@@ -5621,6 +5621,8 @@ html body .psg-li .bar i{display:block !important;height:4px !important;width:0;
 .se-linkform input{flex:1 1 160px;min-width:0;font:13px/1.4 var(--ui);color:var(--ink);background:var(--surface);border:1px solid var(--line-2);border-radius:4px;padding:6px 8px}
 .se-warn{font-size:12.5px;line-height:1.45;color:var(--warn-ink,var(--ink));background:var(--warn-soft);border-left:3px solid var(--warn);border-radius:0 4px 4px 0;padding:8px 10px}
 .se-lnk{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--accent);cursor:pointer;text-decoration:underline}
+.se-wrongto{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:baseline;margin:0 0 10px}
+.se-wrongto-a{display:flex;gap:14px;flex-wrap:wrap}
 .se-lnk:disabled{color:var(--ink-3);cursor:default;text-decoration:none}
 #app-people .bio-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12.5px}
 .se-acts a.btn{text-decoration:none;display:inline-flex;align-items:center}
@@ -26681,6 +26683,7 @@ function personBody(p, off){
         'Turn off if they should not get the speaker email, for example when their sponsor or an assistant is sending the bio and headshot');
       const sl=el('span','se-swl'); sl.appendChild(el('small',null,'Send Them the Speaker Email')); sl.appendChild(s0); sw.appendChild(sl); }
     b.appendChild(sw);
+    const wt=seWrongToLine(p); if(wt) b.appendChild(wt);
     b.appendChild(siLine(p));
   }
   /* who they are */
@@ -28643,6 +28646,34 @@ function siStatus(p){
   return {k:'', t:'Goes out in the speaker email'};
 }
 /* the line on a speaker's row: where the form stands, and their link to copy */
+/* Jonna, Dec 29, 2026: Sandro Barchitta's speaker email (Nov 23) went to an address a browser had filled into the
+   Add as a New Speaker box, and Angel Hernandez's (Dec 8) to his old company address; registration put the right
+   address on each a day later, and nothing said the speaker email had gone to the old one. When the address the
+   speaker email went to is not the email on their card now, the card says so, so someone can decide whether to send
+   it again. Nothing is sent by itself: Open the Speaker Email works as always, and It Reached Them clears the note
+   for this address. */
+const seAddr=e=>String(e==null?'':e).trim().split(/[;,\s]+/)[0].replace(/^mailto:/i,'').toLowerCase();
+function seWrongTo(p){
+  const w=stOf(p).welcome; if(!w||!w.to) return null;
+  const now=seAddr(p.e), was=seAddr(w.to);
+  if(!/@/.test(now)||!/@/.test(was)||now===was) return null;
+  if(w.okFor && seAddr(w.okFor)===now) return null;
+  return {was:String(w.to).trim(), now:String(p.e).trim()};
+}
+function seWrongToLine(p){
+  const x=seWrongTo(p); if(!x) return null;
+  const d=el('div','se-warn se-wrongto');
+  d.appendChild(el('span',null,'Their speaker email went to '+x.was+', which is not the email on their card now ('+x.now+'). Send it again to the right address?'));
+  const a=el('span','se-wrongto-a');
+  const o=el('button','se-lnk','Open the Speaker Email'); o.type='button';
+  o.title='Opens the speaker email addressed to '+x.now+'. Nothing goes until you press Send.';
+  o.addEventListener('click',()=>openSpeakerEmail(p.i)); a.appendChild(o);
+  const k=el('button','se-lnk','It Reached Them'); k.type='button';
+  k.title='They have the speaker email another way: clear this note for '+x.now;
+  k.addEventListener('click',()=>{ patchSt(p.i,{welcome:Object.assign({},stOf(p).welcome,{okFor:x.now})},'speaker email address checked'); render(); });
+  a.appendChild(k); d.appendChild(a);
+  return d;
+}
 function siLine(p){
   const w=el('div','si-line'), s=siStatus(p);
   w.appendChild(el('span','si-k '+s.k, 'Bio & Headshot Form'));
@@ -30239,6 +30270,7 @@ function v2Next(x){
   if(x.spk){ const st=stOf(p);
     if(!(st.ses||[]).length && !stepDone(p,'agenda')) return {who:'Amy', t:'Put them on a session', act:'session'};
     if(!st.welcome && !st.noEmail && !seAllIn(p)) return {who:'Amy', t:'Send their speaker email', act:'email'};
+    if(seWrongTo(p) && !seAllIn(p)) return {who:'Amy', t:'Their speaker email went to an old address', act:'email'};
     const n=nextStep(p);
     if(n){
       if(n.k==='bio'){ const rs=remState(p); return {who:'Waiting on them', t:'Their '+(seMissing(p)||'bio and headshot')+(rs.k==='on'&&rs.next? ' · next follow-up '+seNice(rs.next) : '')}; }
@@ -30728,6 +30760,7 @@ function v2Speaker(x){
         'Turn off if they should not get the speaker email, for example when their sponsor or an assistant is sending the bio and headshot');
       const sl=el('span','se-swl'); sl.appendChild(el('small',null,'Send Them the Speaker Email')); sl.appendChild(s0); sw.appendChild(sl); }
     s.body.appendChild(sw);
+    const wt=seWrongToLine(p); if(wt) s.body.appendChild(wt);
     s.body.appendChild(siLine(p));
   }
   /* where they are */

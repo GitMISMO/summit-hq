@@ -4,6 +4,7 @@ One line per change people would notice, newest first. Before October 27, 2026 c
 
 ## 2026-12-29
 
+- People: when a speaker's email went to an address that is not the email on their card now, their card says so, with Open the Speaker Email to send it to the right address and It Reached Them to clear the note; a speaker still waiting on a bio or headshot also shows it as their next step. Nothing sends by itself (Jonna: Sandro Barchitta's went to an address a browser had filled in, Angel Hernandez's to his old company).
 - MyMISMO's attendee list now says whether each registered person is coming in person, virtually or both, for the attendee card (Amy's request, approved by Jonna).
 
 ## 2026-12-27
